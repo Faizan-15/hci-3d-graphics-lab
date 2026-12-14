@@ -1,81 +1,61 @@
-# HCI & Computer Graphics — 3D Interactive Digital Twin Lab
+# SmartGrid 3D — Sun-Tracking Solar & Wind Microgrid Digital Twin
 
 ![Python](https://img.shields.io/badge/Python-3.12%20%7C%203.13-3776AB?logo=python&logoColor=white)
 ![Engine](https://img.shields.io/badge/Engine-VPython%20WebGL-00A8E8)
 ![Course](https://img.shields.io/badge/BS%20CS%20(5th%20Sem)-HCI%20%26%20Computer%20Graphics-6C63FF)
-![Status](https://img.shields.io/badge/Phase-0%20%E2%80%94%20Architecture%20Review-F59E0B)
+![Status](https://img.shields.io/badge/Status-Implemented%20(SmartGrid%203D)-10B981)
 ![License](https://img.shields.io/badge/License-MIT-10B981)
 
-> **Phase 0 Repository Initialization** — Clean architectural foundation for a dark-mode, interactive 3D VPython WebGL system engineered for **Human-Computer Interaction (HCI) ergonomics**, **real-time 3D transformations**, and **Phase 1 scalability into a Final Year Project (FYP)**.
+> **BS Computer Science (5th Semester) — HCI & Computer Graphics Lab**  
+> **Author:** Muhammad Faizan Ashraf (`242201089`, `BSCS-5B`) — *Institute of Space Technology, KICSIT Campus, Kahuta*
+
+**SmartGrid 3D** is a dark-mode, interactive 3D smart-city microgrid digital twin built with Python and VPython (WebGL). It demonstrates 3D primitives, parametric orbital motion, vector-aligned solar tracking, rotational turbine kinematics, dynamic bar scaling, and accessible human-in-the-loop fault recovery—while serving as **Phase 1** of a scalable Final Year Project (FYP) for Machine Learning energy forecasting and IoT smart-meter integration.
 
 ---
 
-## 1. Strategic Objectives
+## 1. Key Features
 
-* **Immediate Academic Milestone (Nov 30 – Dec 14, 2026):** Deliver a responsive, `rate(60)` interactive 3D WebGL application built strictly with syllabus-covered 3D primitives (`box`, `sphere`, `cylinder`, `pyramid`, `ring`), hierarchical transformations, multi-view camera presets, accessibility cues, and error-prevention safeguards.
-* **Long-Term FYP Foundation (7th / 8th Semester):** Decouple 3D kinematics and state telemetry from the rendering layer so the simulation serves as **Phase 1 (3D Digital Twin & UX Engine)** for future Computer Vision (OpenCV / YOLOv8), Machine Learning / RL, or IoT hardware integration.
-
----
-
-## 2. Candidate Architectures (Pending Final Topic Lock-In)
-
-The final project track is scheduled for lock-in on **December 1, 2026**:
-
-| Option | Codename | Core Domain | Key 3D Graphics & HCI Highlights | FYP Expansion Path |
-| :--- | :--- | :--- | :--- | :--- |
-| **Option A** | **AeroTwin 3D** | Quadcopter Flight & LiDAR Obstacle Simulator | 6-DOF drone rig, spinning rotor pivots, dynamic Cyan/Amber/Red LiDAR ray-box scaling, FPV Nose Cam, click-to-fly helipads, collision override | OpenCV depth/optical-flow, RL pathfinding, MAVLink / ESP32 telemetry |
-| **Option B** | **RoboSort 3D** | 4-DOF Robotic Arm & Conveyor Workcell | Hierarchical 4-DOF forward/inverse kinematics, actuating 2-finger gripper, conveyor object pool, shape+color dual-coded sorting, joint safety limits | Overhead webcam + YOLOv8 object classification + Arduino/ESP32 servo arm |
-| **Option C** | **SmartGrid 3D** | Sun-Tracking Solar & Wind Microgrid Twin | Orbital Sun lighting, vector-aligned solar panels, turbine rotation, fault injection & battery rerouting | ML irradiance/load forecasting + live IoT smart-meter dashboard |
+* **Dark-Mode 3D Microgrid Scene (`environment.py`):** Smart-city buildings with dynamic day/night `emissive` windows, battery substation, and clickable power transmission lines.
+* **Articulated 3D Energy Assets (`entities.py`):** Orbiting emissive Sun (`sphere` + `distant_light`), dual-axis tracking solar panel arrays, 3-blade wind turbines, and 3D energy meter `cylinder`s.
+* **Real-Time 3D Kinematics (`kinematics.py`):** Parametric Sun orbit $(x = R\cos\theta, y = R\sin\theta)$, vector-aligned panel tilt, Z-axis rotor spin proportional to wind speed, microgrid energy balance, and Battery SoC %.
+* **Interactive HCI Controls (`hci_ui.py`):**
+  * **Sliders:** Time-of-Day (`0–24h`), Wind Speed (`0–25 m/s`), City Load (`20–150 kW`).
+  * **4 Camera Presets:** `City Overview`, `Solar Array Close-Up`, `Turbine Ridge View`, `Top Grid Map`.
+  * **1-Click Recovery:** `Reset All` button restores defaults and clears active faults.
+  * **Direct 3D Fault Injection:** Click any transmission line or substation in 3D space to toggle a fault and trigger battery backup rerouting.
+* **Dual-Coded Accessibility HUD (`telemetry.py`):** Real-time `wtext` telemetry pairing high-contrast colors with explicit text states (`[NORMAL OPERATION]` vs. `[FAULT DETECTED — BATTERY BACKUP ACTIVE]`).
 
 ---
 
-## 3. Planned Modular Architecture
-
-Once the topic is locked, implementation will follow a strict separation of concerns:
+## 2. Project Structure
 
 ```text
 hci-3d-graphics-lab/
-├── main.py              # Entry point, VPython scene setup, rate(60) loop, state machine
-├── environment.py       # Static dark-mode 3D scene geometry, lighting, coordinate reference
-├── entities.py          # Articulated 3D models built from VPython primitives
-├── kinematics.py        # 3D transforms (pivot rotations, translations, ray/IK math)
-├── hci_ui.py            # VPython widgets, sliders, camera presets, click/key handlers
-├── telemetry.py         # Real-time wtext HUD, dual-coded accessibility & safety alerts
-├── requirements.txt     # Python dependencies
+├── main.py              # Entry point, rate(60) simulation loop
+├── environment.py       # Dark-mode cityscape, substation, clickable power lines
+├── entities.py          # Sun, solar panels, wind turbines, 3D energy meters
+├── kinematics.py        # Sun orbit, solar tracking, turbine spin, energy balance
+├── hci_ui.py            # Sliders, 4 camera presets, Reset, 3D click fault handler
+├── telemetry.py         # Real-time wtext HUD & dual-coded accessibility alerts
+├── requirements.txt     # Python dependencies (pinned for Python 3.13)
 └── docs/
-    ├── proposal.md      # Architecture decision brief & instructor sign-off record
-    └── usability_log.md # Peer usability test metrics & HCI heuristic justification
+    ├── proposal.md      # Architecture decision brief & compliance checklist
+    └── usability_log.md # Peer usability test metrics & HCI heuristic log
 ```
 
 ---
 
-## 4. 14-Day Execution Roadmap
+## 3. Local Setup & Run
 
-| Sprint | Dates | Milestone | Status |
-| :--- | :--- | :--- | :--- |
-| **Sprint 0** | Nov 30 | Repository scaffolding, architecture evaluation, environment check | Completed |
-| **Sprint 1** | Dec 1 | Final topic lock-in, instructor sign-off, dark-mode base 3D scene | Upcoming |
-| **Sprint 2** | Dec 2 – Dec 4 | Core 3D kinematics engine & `rate(60)` motion verification | Planned |
-| **Sprint 3** | Dec 5 – Dec 7 | HCI controls, 3D click interactions, 4 camera presets, Reset | Planned |
-| **Sprint 4** | Dec 8 – Dec 9 | Safety bounds, error-prevention overrides, dual-coded telemetry | Planned |
-| **Sprint 5** | Dec 10 – Dec 11 | Peer usability testing (3–4 participants) & UI refinement | Planned |
-| **Sprint 6** | Dec 12 – Dec 14 | Final lab documentation, FYP roadmap & 3-minute live demo prep | Planned |
-
----
-
-## 5. Local Environment Setup
-
-> **Python Compatibility Note:** Standard local `vpython` (7.x) targets Python up to **3.12**. If running Python **3.13** locally encounters WebSocket/packaging issues (`autobahn`/`setuptools`), use a Python 3.12 virtual environment.
-
-```bash
+```powershell
 git clone https://github.com/Faizan-15/hci-3d-graphics-lab.git
 cd hci-3d-graphics-lab
 
 python -m venv .venv
-# Windows PowerShell:
 .\.venv\Scripts\Activate.ps1
 
 pip install -r requirements.txt
+python main.py
 ```
 
 ---
