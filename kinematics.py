@@ -1,0 +1,93 @@
+import math
+from vpython import color, norm, vector
+
+
+def compute_sun_position(time_of_day, orbit_radius=22.0):
+    """Return parametric 3D Sun position (x, y, z) and elevation angle in degrees."""
+    # Map 6:00 -> 0 rad (sunrise), 12:00 -> pi/2 (noon), 18:00 -> pi (sunset)
+    theta = ((time_of_day - 6.0) / 24.0) * 2.0 * math.pi
+    x = orbit_radius * math.cos(theta)
+    y = orbit_radius * math.sin(theta)
+    elevation_deg = math.degrees(theta)
+    return vector(x, y, -2.0), elevation_deg
+
+
+def update_sun_and_lighting(entities, env, time_of_day):
+    """Update Sun position, directional light, and city window illumination."""
+    sun_pos, elev_deg = compute_sun_position(time_of_day)
+    sun = entities["sun"]
+    sun.pos = sun_pos
+    sun.visible = sun_pos.y > -2.0
+
+    is_day = sun_pos.y > 0.0
+    entities["sun_light"].direction = norm(sun_pos) if is_day else vector(0, 1, 0)
+    entities["sun_light"].color = color.white if is_day else vector(0.12, 0.14, 0.22)
+
+    # Nighttime city windows glow bright yellow; daytime windows dim
+    for win in env["windows"]:
+        win.color = vector(0.25, 0.25, 0.3) if is_day else color.yellow
+        win.emissive = not is_day
+
+    return sun_pos, elev_deg, is_day
+
+
+def update_solar_panels(entities, sun_pos, is_day):
+    """Align solar panel normals toward the Sun when above the horizon."""
+    for item in entities["solar_panels"]:
+        panel = item["panel"]
+        if is_day:
+            to_sun = norm(sun_pos - panel.pos)
+            panel.up = to_sun
+        else:
+            panel.up = vector(0, 1, 0)
+
+
+def update_wind_turbines(entities, wind_speed, dt=1.0 / 60.0):
+    """Rotate 3-blade wind turbine rotors around Z-axis proportional to wind speed."""
+    angular_step = wind_speed * 0.35 * dt
+    if angular_step <= 0:
+        return
+    z_axis = vector(0, 0, 1)
+    for turbine in entities["turbines"]:
+        hub_pos = turbine["hub"].pos
+        for blade in turbine["blades"]:
+            blade.rotate(angle=angular_step, axis=z_axis, origin=hub_pos)
+
+
+def compute_energy_balance(sun_pos_y, is_day, wind_speed, city_load, battery_soc, fault_state, dt=1.0 / 60.0):
+    """Compute Solar kW, Wind kW, Total Supply, and updated Battery SoC %."""
+    if fault_state["solar"] or not is_day:
+        solar_kw = 0.0
+    else:
+        solar_factor = max(0.0, min(1.0, sun_pos_y / 22.0))
+        solar_kw = 95.0 * solar_factor
+
+    if fault_state["wind"]:
+        wind_kw = 0.0
+    else:
+        wind_kw = min(85.0, (wind_speed ** 1.4) * 0.95)
+
+    total_supply = solar_kw + wind_kw
+    net_kw = total_supply - city_load
+
+    # Battery SoC updates smoothly (0..100%)
+    soc_delta = (net_kw / 120.0) * dt * 15.0
+    new_soc = max(0.0, min(100.0, battery_soc + soc_delta))
+
+    return {
+        "solar_kw": solar_kw,
+        "wind_kw": wind_kw,
+        "total_supply": total_supply,
+        "city_load": city_load,
+        "net_kw": net_kw,
+        "battery_soc": new_soc,
+    }
+
+
+def update_energy_meters(entities, balance):
+    """Scale 3D energy meter cylinders along Y-axis."""
+    meters = entities["meters"]
+    meters["solar"].axis = vector(0, max(0.2, (balance["solar_kw"] / 100.0) * 6.0), 0)
+    meters["wind"].axis = vector(0, max(0.2, (balance["wind_kw"] / 100.0) * 6.0), 0)
+    meters["load"].axis = vector(0, max(0.2, (balance["city_load"] / 150.0) * 6.0), 0)
+    meters["battery"].axis = vector(0, max(0.2, (balance["battery_soc"] / 100.0) * 6.0), 0)

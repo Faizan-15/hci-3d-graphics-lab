@@ -1,3 +1,4 @@
-# Core 3D WebGL Rendering Engine
-# Note: Python 3.12 is recommended if local Python 3.13 hits autobahn/setuptools issues.
+# Core 3D WebGL Rendering Engine (pinned for Python 3.13 compatibility)
 vpython>=7.6.5
+setuptools<81
+autobahn<25
