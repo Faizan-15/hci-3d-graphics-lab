@@ -23,15 +23,19 @@ def main():
         "wind_speed": 10.0,
         "city_load": 70.0,
         "battery_soc": 75.0,
+        "auto_cycle": False,
         "faults": {"solar": False, "wind": False, "city": False},
     }
 
-    build_ui(scene, env, state)
+    sliders = build_ui(scene, env, state)
     hud = create_telemetry_hud(scene)
 
     dt = 1.0 / 60.0
     while True:
         rate(60)
+        if state["auto_cycle"]:
+            state["time_of_day"] = (state["time_of_day"] + 0.03) % 24.0
+            sliders["time"].value = state["time_of_day"]
         sun_pos, _, is_day = update_sun_and_lighting(entities, env, state["time_of_day"])
         update_solar_panels(entities, sun_pos, is_day)
         update_wind_turbines(entities, state["wind_speed"], dt=dt)

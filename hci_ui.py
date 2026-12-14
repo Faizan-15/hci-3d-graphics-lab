@@ -1,4 +1,4 @@
-from vpython import button, color, slider, vector, wtext
+from vpython import button, color, slider, vector
 
 
 CAMERA_PRESETS = {
@@ -10,8 +10,21 @@ CAMERA_PRESETS = {
 
 
 def build_ui(scene, env, state):
-    """Create VPython sliders, camera preset buttons, Reset, and 3D click fault handler."""
-    scene.append_to_caption("\n<b>Camera Presets:</b>  ")
+    """Create dark-mode styled controls, camera presets, auto-cycle, and 3D click handler."""
+    scene.append_to_caption(
+        """
+        <style>
+            body { background-color: #0b1120 !important; color: #e2e8f0 !important; font-family: 'Segoe UI', sans-serif; }
+            button {
+                background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+                border-radius: 6px; padding: 6px 12px; cursor: pointer; font-weight: 600;
+            }
+            button:hover { background: #334155; border-color: #38bdf8; }
+        </style>
+        <div style="padding: 10px 14px; background: #111827; border: 1px solid #1e293b; border-radius: 8px; margin-top: 8px;">
+        <b>Camera Presets:</b>&nbsp;&nbsp;
+        """
+    )
 
     def set_camera(preset_name):
         pos, axis = CAMERA_PRESETS[preset_name]
@@ -22,11 +35,20 @@ def build_ui(scene, env, state):
         button(text=name, bind=lambda _, n=name: set_camera(n))
         scene.append_to_caption("  ")
 
+    def toggle_auto_cycle(b):
+        state["auto_cycle"] = not state["auto_cycle"]
+        b.text = "Pause Day Cycle" if state["auto_cycle"] else "Play Day Cycle"
+
+    auto_btn = button(text="Play Day Cycle", bind=toggle_auto_cycle)
+    scene.append_to_caption("  ")
+
     def reset_all(_):
         state["time_of_day"] = 12.0
         state["wind_speed"] = 10.0
         state["city_load"] = 70.0
         state["battery_soc"] = 75.0
+        state["auto_cycle"] = False
+        auto_btn.text = "Play Day Cycle"
         state["faults"]["solar"] = False
         state["faults"]["wind"] = False
         state["faults"]["city"] = False
@@ -40,26 +62,30 @@ def build_ui(scene, env, state):
         set_camera("City Overview")
 
     button(text="Reset All", bind=reset_all)
-    scene.append_to_caption("\n\n")
+    scene.append_to_caption("<br><br>")
 
     # Sliders
     sliders = {}
     scene.append_to_caption("<b>Time of Day (0-24h):</b> ")
     sliders["time"] = slider(
-        min=0, max=24, value=state["time_of_day"], step=0.1, length=240,
+        min=0, max=24, value=state["time_of_day"], step=0.1, length=230,
         bind=lambda s: state.__setitem__("time_of_day", s.value),
     )
     scene.append_to_caption("   <b>Wind Speed (m/s):</b> ")
     sliders["wind"] = slider(
-        min=0, max=25, value=state["wind_speed"], step=0.5, length=220,
+        min=0, max=25, value=state["wind_speed"], step=0.5, length=210,
         bind=lambda s: state.__setitem__("wind_speed", s.value),
     )
     scene.append_to_caption("   <b>City Load (kW):</b> ")
     sliders["load"] = slider(
-        min=20, max=150, value=state["city_load"], step=1, length=220,
+        min=20, max=150, value=state["city_load"], step=1, length=210,
         bind=lambda s: state.__setitem__("city_load", s.value),
     )
-    scene.append_to_caption("\n<i>Tip: Click any power transmission line or substation in 3D to inject/clear a grid fault.</i>\n\n")
+    scene.append_to_caption(
+        "<br><span style='color:#94a3b8;font-size:12px;'>"
+        "Tip: Click any transmission line or substation in 3D to inject/clear a grid fault."
+        "</span></div>"
+    )
 
     # Direct 3D click fault injection
     def on_click(_):

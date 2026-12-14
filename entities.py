@@ -1,5 +1,5 @@
 import math
-from vpython import box, color, cylinder, distant_light, sphere, vector
+from vpython import box, color, cylinder, distant_light, label, sphere, vector
 
 
 def build_entities():
@@ -71,6 +71,14 @@ def build_entities():
             radius=0.45,
             color=col,
             emissive=True,
+        )
+        label(
+            pos=pos + vector(0, -0.5, 0.8),
+            text=name.upper(),
+            height=11,
+            box=False,
+            opacity=0,
+            color=col,
         )
 
     return {
