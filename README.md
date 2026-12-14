@@ -7,7 +7,7 @@
 ![License](https://img.shields.io/badge/License-MIT-10B981)
 
 > **BS Computer Science (5th Semester) — HCI & Computer Graphics Lab**  
-> **Author:** Muhammad Faizan Ashraf (`242201089`, `BSCS-5B`) — *Institute of Space Technology, KICSIT Campus, Kahuta*
+> **Author:** Muhammad Faizan Ashraf (`242201089`, `BSCS-5B`) — *Institute of Space Technology*
 
 **SmartGrid 3D** is a dark-mode, interactive 3D smart-city microgrid digital twin built with Python and VPython (WebGL). It demonstrates 3D primitives, parametric orbital motion, vector-aligned solar tracking, rotational turbine kinematics, dynamic bar scaling, and accessible human-in-the-loop fault recovery—while serving as **Phase 1** of a scalable Final Year Project (FYP) for Machine Learning energy forecasting and IoT smart-meter integration.
 
