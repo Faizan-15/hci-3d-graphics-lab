@@ -6,6 +6,7 @@ from hci_ui import build_ui
 from kinematics import (
     compute_energy_balance,
     update_energy_meters,
+    update_power_pulses,
     update_solar_panels,
     update_sun_and_lighting,
     update_wind_turbines,
@@ -31,14 +32,18 @@ def main():
     hud = create_telemetry_hud(scene)
 
     dt = 1.0 / 60.0
+    pulse_phase = 0.0
     while True:
         rate(60)
         if state["auto_cycle"]:
             state["time_of_day"] = (state["time_of_day"] + 0.03) % 24.0
             sliders["time"].value = state["time_of_day"]
-        sun_pos, _, is_day = update_sun_and_lighting(entities, env, state["time_of_day"])
+        sun_pos, _, is_day = update_sun_and_lighting(entities, env, state["time_of_day"], scene=scene)
         update_solar_panels(entities, sun_pos, is_day)
         update_wind_turbines(entities, state["wind_speed"], dt=dt)
+
+        pulse_phase = (pulse_phase + 0.015) % 1.0
+        update_power_pulses(entities, env, state["faults"], pulse_phase)
 
         balance = compute_energy_balance(
             sun_pos_y=sun_pos.y,

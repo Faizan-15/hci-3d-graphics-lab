@@ -12,8 +12,8 @@ def compute_sun_position(time_of_day, orbit_radius=22.0):
     return vector(x, y, -2.0), elevation_deg
 
 
-def update_sun_and_lighting(entities, env, time_of_day):
-    """Update Sun position, directional light, and city window illumination."""
+def update_sun_and_lighting(entities, env, time_of_day, scene=None):
+    """Update Sun position, directional light, sky tone, and city window illumination."""
     sun_pos, elev_deg = compute_sun_position(time_of_day)
     sun = entities["sun"]
     sun.pos = sun_pos
@@ -23,12 +23,34 @@ def update_sun_and_lighting(entities, env, time_of_day):
     entities["sun_light"].direction = norm(sun_pos) if is_day else vector(0, 1, 0)
     entities["sun_light"].color = color.white if is_day else vector(0.12, 0.14, 0.22)
 
+    if scene is not None:
+        day_factor = max(0.0, min(1.0, sun_pos.y / 22.0))
+        scene.background = vector(
+            0.03 + 0.05 * day_factor,
+            0.05 + 0.11 * day_factor,
+            0.10 + 0.18 * day_factor,
+        )
+
     # Nighttime city windows glow bright yellow; daytime windows dim
     for win in env["windows"]:
         win.color = vector(0.25, 0.25, 0.3) if is_day else color.yellow
         win.emissive = not is_day
 
     return sun_pos, elev_deg, is_day
+
+
+def update_power_pulses(entities, env, fault_state, pulse_phase):
+    """Move glowing power packets along active transmission lines."""
+    lines = env["lines"]
+    pulses = entities["pulses"]
+    for key in ("solar", "wind", "city"):
+        p = pulses[key]
+        if fault_state[key]:
+            p.visible = False
+        else:
+            p.visible = True
+            line = lines[key]
+            p.pos = line.pos + line.axis * pulse_phase
 
 
 def update_solar_panels(entities, sun_pos, is_day):

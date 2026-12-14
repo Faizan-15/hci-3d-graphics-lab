@@ -62,6 +62,21 @@ def build_ui(scene, env, state):
         set_camera("City Overview")
 
     button(text="Reset All", bind=reset_all)
+    scene.append_to_caption("&nbsp;&nbsp;|&nbsp;&nbsp;<b>Scenarios:</b>&nbsp;")
+
+    def apply_scenario(time_v, wind_v, load_v):
+        state["time_of_day"] = time_v
+        state["wind_speed"] = wind_v
+        state["city_load"] = load_v
+        sliders["time"].value = time_v
+        sliders["wind"].value = wind_v
+        sliders["load"].value = load_v
+
+    button(text="Peak Noon", bind=lambda _: apply_scenario(12.0, 12.0, 65.0))
+    scene.append_to_caption("  ")
+    button(text="Stormy Night", bind=lambda _: apply_scenario(22.0, 22.0, 110.0))
+    scene.append_to_caption("  ")
+    button(text="High Load", bind=lambda _: apply_scenario(16.5, 6.0, 140.0))
     scene.append_to_caption("<br><br>")
 
     # Sliders

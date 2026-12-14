@@ -56,12 +56,12 @@ def build_entities():
             blades.append(blade)
         turbines.append({"tower": tower, "hub": hub, "blades": blades})
 
-    # 4. 3D Energy Bar Meters (front-right: Solar, Wind, Load, Battery)
+    # 4. 3D Energy Bar Meters (widely spaced so labels never overlap)
     meter_specs = [
-        ("solar", vector(5, 0, 10), color.yellow),
-        ("wind", vector(7, 0, 10), color.cyan),
-        ("load", vector(9, 0, 10), color.orange),
-        ("battery", vector(11, 0, 10), color.green),
+        ("solar", vector(4.0, 0, 10.5), color.yellow),
+        ("wind", vector(7.4, 0, 10.5), color.cyan),
+        ("load", vector(10.8, 0, 10.5), color.orange),
+        ("battery", vector(14.2, 0, 10.5), color.green),
     ]
     meters = {}
     for name, pos, col in meter_specs:
@@ -73,13 +73,20 @@ def build_entities():
             emissive=True,
         )
         label(
-            pos=pos + vector(0, -0.5, 0.8),
+            pos=pos + vector(0, -0.55, 0.9),
             text=name.upper(),
-            height=11,
+            height=9,
             box=False,
             opacity=0,
             color=col,
         )
+
+    # 5. Animated power-flow pulses along transmission lines
+    pulses = {
+        "solar": sphere(pos=vector(-10, 0.25, 4), radius=0.24, color=color.yellow, emissive=True),
+        "wind": sphere(pos=vector(-10, 0.25, -6), radius=0.24, color=color.cyan, emissive=True),
+        "city": sphere(pos=vector(1.7, 1.0, 4), radius=0.26, color=color.green, emissive=True),
+    }
 
     return {
         "sun": sun,
@@ -87,4 +94,5 @@ def build_entities():
         "solar_panels": solar_panels,
         "turbines": turbines,
         "meters": meters,
+        "pulses": pulses,
     }
