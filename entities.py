@@ -88,6 +88,14 @@ def build_entities():
         "city": sphere(pos=vector(1.7, 1.0, 4), radius=0.26, color=color.green, emissive=True),
     }
 
+    # 6. Player-controlled 3D Maintenance Drone (WASD + Space to repair)
+    drone = sphere(
+        pos=vector(0, 3.2, 8),
+        radius=0.55,
+        color=vector(0.2, 0.85, 1.0),
+        emissive=True,
+    )
+
     return {
         "sun": sun,
         "sun_light": sun_light,
@@ -95,4 +103,5 @@ def build_entities():
         "turbines": turbines,
         "meters": meters,
         "pulses": pulses,
+        "drone": drone,
     }

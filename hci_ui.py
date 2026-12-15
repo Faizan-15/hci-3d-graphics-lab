@@ -60,6 +60,14 @@ def build_ui(scene, env, state):
     button(text="Start 60s Game", bind=start_game)
     scene.append_to_caption("  ")
 
+    def battery_boost(_):
+        if state["battery_soc"] >= 15.0:
+            state["battery_soc"] -= 15.0
+            state["stability"] = min(100.0, state["stability"] + 20.0)
+
+    button(text="Battery Boost (+20% Stab)", bind=battery_boost)
+    scene.append_to_caption("  ")
+
     def reset_all(_):
         state["time_of_day"] = 12.0
         state["wind_speed"] = 10.0
@@ -121,7 +129,7 @@ def build_ui(scene, env, state):
     )
     scene.append_to_caption(
         "<br><span style='color:#94a3b8;font-size:12px;'>"
-        "Tip: Click any transmission line or substation in 3D to inject/clear a grid fault."
+        "Controls: Move 3D Drone with <b>WASD / Arrows</b> + press <b>Space</b> near a red line to repair, or <b>Click</b> any red line in 3D."
         "</span></div>"
     )
 
@@ -154,4 +162,17 @@ def build_ui(scene, env, state):
         env["substation_led"].color = color.red if any_fault else color.green
 
     scene.bind("click", on_click)
+
+    # Keyboard controls for 3D Maintenance Drone
+    def on_keydown(evt):
+        k = evt.key.lower()
+        if k in ("w", "up", "s", "down", "a", "left", "d", "right", " "):
+            state["keys"].add(k)
+
+    def on_keyup(evt):
+        k = evt.key.lower()
+        state["keys"].discard(k)
+
+    scene.bind("keydown", on_keydown)
+    scene.bind("keyup", on_keyup)
     return sliders

@@ -1,5 +1,5 @@
 import random
-from vpython import color, rate
+from vpython import color, mag, rate, vector
 
 from entities import build_entities
 from environment import build_environment, create_scene
@@ -32,6 +32,7 @@ def main():
         "stability": 100.0,
         "time_left": 60.0,
         "next_event_in": 4.0,
+        "keys": set(),
         "faults": {"solar": False, "wind": False, "city": False},
     }
 
@@ -51,6 +52,38 @@ def main():
 
         pulse_phase = (pulse_phase + 0.015) % 1.0
         update_power_pulses(entities, env, state["faults"], pulse_phase)
+
+        # Player-controlled 3D Maintenance Drone (WASD / Arrows + Space to repair)
+        drone = entities["drone"]
+        keys = state["keys"]
+        move = vector(0, 0, 0)
+        if "w" in keys or "up" in keys:
+            move.z -= 1
+        if "s" in keys or "down" in keys:
+            move.z += 1
+        if "a" in keys or "left" in keys:
+            move.x -= 1
+        if "d" in keys or "right" in keys:
+            move.x += 1
+        if mag(move) > 0:
+            drone.pos += move * 14.0 * dt
+            drone.pos.x = max(-18.0, min(18.0, drone.pos.x))
+            drone.pos.z = max(-12.0, min(12.0, drone.pos.z))
+
+        if " " in keys:
+            line_centers = {
+                "solar": (env["lines"]["solar"].pos + env["lines"]["solar"].axis * 0.5, color.cyan),
+                "wind": (env["lines"]["wind"].pos + env["lines"]["wind"].axis * 0.5, color.cyan),
+                "city": (env["lines"]["city"].pos + env["lines"]["city"].axis * 0.5, color.green),
+            }
+            for key, (center_pos, ok_col) in line_centers.items():
+                if state["faults"][key] and mag(drone.pos - center_pos) < 5.5:
+                    state["faults"][key] = False
+                    env["lines"][key].color = ok_col
+                    if state["game_active"]:
+                        state["score"] += 150
+            if not any(state["faults"].values()):
+                env["substation_led"].color = color.green
 
         balance = compute_energy_balance(
             sun_pos_y=sun_pos.y,
