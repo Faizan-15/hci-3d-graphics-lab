@@ -19,17 +19,17 @@ app = Ursina(title="SmartGrid 3D — Open-World City Engineer (Ursina/Panda3D)",
 Entity.default_shader = lit_with_shadows_shader
 
 # Sky & Lighting (Dynamic Sun + Real-Time Shadows)
-sky = Sky(color=color.rgb(12, 18, 36))
+sky = Sky(color=color.rgb32(12, 18, 36), unlit=True)
 sun_light = DirectionalLight(shadows=True, color=color.white)
 sun_light.look_at(Vec3(1, -1, 1))
-ambient = AmbientLight(color=color.rgba(70, 95, 140, 80))
+ambient = AmbientLight(color=color.rgba32(70, 95, 140, 120))
 
 sun_sphere = Entity(model="sphere", scale=3.0, color=color.yellow, unlit=True)
 
 # Ground & Roads
-ground = Entity(model="cube", scale=(90, 0.5, 90), position=(0, -0.25, 0), color=color.rgb(15, 23, 42), collider="box")
-road_h = Entity(model="cube", scale=(86, 0.04, 5), position=(0, 0.02, 4), color=color.rgb(30, 41, 59))
-road_v = Entity(model="cube", scale=(5, 0.04, 86), position=(0, 0.02, 0), color=color.rgb(30, 41, 59))
+ground = Entity(model="cube", scale=(90, 0.5, 90), position=(0, -0.25, 0), color=color.rgb32(15, 23, 42), collider="box")
+road_h = Entity(model="cube", scale=(86, 0.04, 5), position=(0, 0.02, 4), color=color.rgb32(30, 41, 59))
+road_v = Entity(model="cube", scale=(5, 0.04, 86), position=(0, 0.02, 0), color=color.rgb32(30, 41, 59))
 
 # Smart-City Buildings & Windows
 windows = []
@@ -42,7 +42,7 @@ b_specs = [
     (-20, 3, -16, 6, 6, 6),
 ]
 for x, y, z, w, h, d in b_specs:
-    Entity(model="cube", position=(x, y, z), scale=(w, h, d), color=color.rgb(30, 41, 59), collider="box")
+    Entity(model="cube", position=(x, y, z), scale=(w, h, d), color=color.rgb32(30, 41, 59), collider="box")
     for f in range(3):
         win = Entity(
             model="cube",
@@ -55,7 +55,7 @@ for x, y, z, w, h, d in b_specs:
 
 # Solar Farm & Wind Turbines
 for x in (-16, -11):
-    Entity(model="cube", position=(x, 1.4, 10), scale=(3.2, 0.15, 2.2), rotation_x=18, color=color.rgb(29, 78, 216))
+    Entity(model="cube", position=(x, 1.4, 10), scale=(3.2, 0.15, 2.2), rotation_x=18, color=color.rgb32(29, 78, 216))
 
 turbines = []
 for x in (-16, -11):
@@ -80,13 +80,13 @@ stations = {
     "city": {"pos": Vec3(6, 1.0, 4), "fault": False, "ok_color": color.green},
 }
 for st in stations.values():
-    st["box"] = Entity(model="cube", position=st["pos"], scale=(2.2, 1.6, 2.2), color=color.rgb(51, 65, 85))
+    st["box"] = Entity(model="cube", position=st["pos"], scale=(2.2, 1.6, 2.2), color=color.rgb32(51, 65, 85))
     st["beacon"] = Entity(model="sphere", position=st["pos"] + Vec3(0, 1.5, 0), scale=0.8, color=st["ok_color"], unlit=True)
 
 # 3D Engineer Character
 player = Entity(position=(0, 0, 12))
 torso = Entity(parent=player, model="cube", position=(0, 1.25, 0), scale=(0.7, 0.9, 0.4), color=color.azure)
-head = Entity(parent=player, model="sphere", position=(0, 1.95, 0), scale=0.55, color=color.rgb(253, 230, 138))
+head = Entity(parent=player, model="sphere", position=(0, 1.95, 0), scale=0.55, color=color.rgb32(253, 230, 138))
 leg_l = Entity(parent=player, model="cube", position=(-0.18, 0.4, 0), scale=(0.25, 0.8, 0.25), color=color.dark_gray)
 leg_r = Entity(parent=player, model="cube", position=(0.18, 0.4, 0), scale=(0.25, 0.8, 0.25), color=color.dark_gray)
 
@@ -162,7 +162,7 @@ def update():
     sun_light.look_at(Vec3(0, 0, 0))
 
     day_factor = max(0.0, min(1.0, sun_y / 34.0))
-    sky.color = color.rgb(int(10 + 45 * day_factor), int(16 + 80 * day_factor), int(32 + 125 * day_factor))
+    sky.color = color.rgb32(int(10 + 45 * day_factor), int(16 + 80 * day_factor), int(32 + 125 * day_factor))
     is_day = sun_y > 0
     for w in windows:
         w.color = color.gray if is_day else color.yellow
