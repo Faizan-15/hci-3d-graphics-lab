@@ -7,10 +7,10 @@ from ursina import (
     Sky,
     Text,
     Ursina,
+    Vec3,
     color,
     held_keys,
     time,
-    vec3,
 )
 
 app = Ursina(title="SmartGrid 3D — Open-World City Engineer (Ursina/Panda3D)", borderless=False)
@@ -18,7 +18,7 @@ app = Ursina(title="SmartGrid 3D — Open-World City Engineer (Ursina/Panda3D)",
 # Sky & Lighting (Dynamic Sun + Real-Time Shadows)
 sky = Sky(color=color.rgb(12, 18, 36))
 sun_light = DirectionalLight(shadows=True, color=color.white)
-sun_light.look_at(vec3(1, -1, 1))
+sun_light.look_at(Vec3(1, -1, 1))
 ambient = AmbientLight(color=color.rgba(100, 130, 180, 110))
 
 sun_sphere = Entity(model="sphere", scale=3.0, color=color.yellow, unlit=True)
@@ -72,13 +72,13 @@ for x in (-16, -11):
 
 # Faultable Grid Stations
 stations = {
-    "solar": {"pos": vec3(-13.5, 0.8, 10), "fault": False, "ok_color": color.cyan},
-    "wind": {"pos": vec3(-13.5, 0.8, -10), "fault": False, "ok_color": color.cyan},
-    "city": {"pos": vec3(6, 1.0, 4), "fault": False, "ok_color": color.green},
+    "solar": {"pos": Vec3(-13.5, 0.8, 10), "fault": False, "ok_color": color.cyan},
+    "wind": {"pos": Vec3(-13.5, 0.8, -10), "fault": False, "ok_color": color.cyan},
+    "city": {"pos": Vec3(6, 1.0, 4), "fault": False, "ok_color": color.green},
 }
 for st in stations.values():
     st["box"] = Entity(model="cube", position=st["pos"], scale=(2.2, 1.6, 2.2), color=color.rgb(51, 65, 85))
-    st["beacon"] = Entity(model="sphere", position=st["pos"] + vec3(0, 1.5, 0), scale=0.8, color=st["ok_color"], unlit=True)
+    st["beacon"] = Entity(model="sphere", position=st["pos"] + Vec3(0, 1.5, 0), scale=0.8, color=st["ok_color"], unlit=True)
 
 # 3D Engineer Character
 player = Entity(position=(0, 0, 12))
@@ -121,7 +121,7 @@ def start_shift():
     state["stability"] = 100.0
     state["time_left"] = 60.0
     state["next_fault"] = 2.5
-    player.position = vec3(0, 0, 12)
+    player.position = Vec3(0, 0, 12)
     for st in stations.values():
         st["fault"] = False
         st["beacon"].color = st["ok_color"]
@@ -153,10 +153,10 @@ def update():
     theta = ((state["time_of_day"] - 6.0) / 24.0) * math.pi * 2.0
     sun_x = 34.0 * math.cos(theta)
     sun_y = 34.0 * math.sin(theta)
-    sun_sphere.position = vec3(sun_x, sun_y, -10)
+    sun_sphere.position = Vec3(sun_x, sun_y, -10)
     sun_sphere.enabled = sun_y > -3.0
-    sun_light.position = vec3(sun_x, max(5.0, sun_y), -10)
-    sun_light.look_at(vec3(0, 0, 0))
+    sun_light.position = Vec3(sun_x, max(5.0, sun_y), -10)
+    sun_light.look_at(Vec3(0, 0, 0))
 
     day_factor = max(0.0, min(1.0, sun_y / 34.0))
     sky.color = color.rgb(int(10 + 45 * day_factor), int(16 + 80 * day_factor), int(32 + 125 * day_factor))
@@ -168,7 +168,7 @@ def update():
         r.rotation_z += 120 * dt
 
     # Character Movement
-    move = vec3(
+    move = Vec3(
         (held_keys["d"] or held_keys["right arrow"]) - (held_keys["a"] or held_keys["left arrow"]),
         0,
         (held_keys["w"] or held_keys["up arrow"]) - (held_keys["s"] or held_keys["down arrow"]),
@@ -221,8 +221,8 @@ def update():
             state["game_over"] = True
 
     # Third-Person Camera
-    app.camera.position = player.position + vec3(0, 6.5, -11.5)
-    app.camera.look_at(player.position + vec3(0, 1.5, 0))
+    app.camera.position = player.position + Vec3(0, 6.5, -11.5)
+    app.camera.look_at(player.position + Vec3(0, 1.5, 0))
 
     status = "GAME OVER" if state["game_over"] else ("ACTIVE SHIFT" if state["game_active"] else "PRESS [G] TO START")
     hud_text.text = (
