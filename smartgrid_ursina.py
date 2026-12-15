@@ -54,8 +54,11 @@ for x, y, z, w, h, d in b_specs:
         windows.append(win)
 
 # Solar Farm & Wind Turbines
+solar_panels = []
 for x in (-16, -11):
-    Entity(model="cube", position=(x, 1.4, 10), scale=(3.2, 0.15, 2.2), rotation_x=18, color=color.rgb32(29, 78, 216))
+    Entity(model="cube", position=(x, 0.7, 10), scale=(0.25, 1.4, 0.25), color=color.gray)
+    panel = Entity(model="cube", position=(x, 1.45, 10), scale=(3.2, 0.15, 2.2), color=color.rgb32(29, 78, 216))
+    solar_panels.append(panel)
 
 turbines = []
 for x in (-16, -11):
@@ -201,6 +204,13 @@ def update():
     is_day = sun_y > 0
     for w in windows:
         w.color = color.gray if is_day else color.yellow
+
+    for panel in solar_panels:
+        if is_day:
+            tilt = math.degrees(math.atan2(sun_x - panel.x, max(0.5, sun_y - panel.y)))
+            panel.rotation_z = max(-65.0, min(65.0, -tilt))
+        else:
+            panel.rotation_z = 0.0
 
     for r in turbines:
         r.rotation_z += 120 * dt
