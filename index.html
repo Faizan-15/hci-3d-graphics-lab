@@ -3,14 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SmartGrid 3D — Microgrid Digital Twin & Arcade Simulator</title>
+  <title>SmartGrid 3D — Open-World Grid Engineer</title>
   <style>
     :root {
       --bg: #050814;
-      --panel: rgba(15, 23, 42, 0.78);
-      --border: rgba(148, 163, 184, 0.18);
+      --panel: rgba(15, 23, 42, 0.82);
+      --border: rgba(148, 163, 184, 0.2);
       --accent: #38bdf8;
-      --accent-glow: rgba(56, 189, 248, 0.35);
       --green: #22c55e;
       --amber: #facc15;
       --red: #ef4444;
@@ -21,27 +20,18 @@
     body { background: var(--bg); color: var(--text); overflow: hidden; user-select: none; }
     #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; }
 
-    /* Top Glassmorphism HUD */
     .hud-top {
       position: fixed; top: 14px; left: 16px; right: 16px;
       display: flex; justify-content: space-between; align-items: center; gap: 12px;
       pointer-events: none; z-index: 10;
     }
     .glass-card {
-      background: var(--panel);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 16px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-      pointer-events: auto;
+      background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 12px; padding: 10px 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); pointer-events: auto;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-dot {
-      width: 10px; height: 10px; border-radius: 50%;
-      background: var(--accent); box-shadow: 0 0 12px var(--accent);
-    }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
     .brand h1 { font-size: 15px; font-weight: 700; letter-spacing: 0.4px; }
     .brand span { font-size: 11px; color: var(--muted); display: block; }
 
@@ -50,51 +40,52 @@
     .kpi-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
     .kpi-val { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-    .status-pill {
-      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
-      letter-spacing: 0.5px; border: 1px solid transparent;
-    }
+    .status-pill { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid transparent; }
     .status-ok { background: rgba(34, 197, 94, 0.15); color: #4ade80; border-color: rgba(34, 197, 94, 0.4); }
-    .status-fault { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: rgba(239, 68, 68, 0.55); animation: pulse 1s infinite; }
+    .status-fault { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border-color: rgba(239, 68, 68, 0.6); animation: pulse 1s infinite; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
 
-    /* Bottom Control Dock */
-    .hud-bottom {
-      position: fixed; bottom: 14px; left: 16px; right: 16px;
-      display: flex; justify-content: space-between; align-items: flex-end; gap: 12px;
-      pointer-events: none; z-index: 10;
+    /* GTA Circular Minimap */
+    .minimap-wrap {
+      position: fixed; bottom: 16px; left: 16px; z-index: 10;
+      width: 150px; height: 150px; border-radius: 50%;
+      border: 3px solid rgba(56, 189, 248, 0.65);
+      background: rgba(10, 15, 30, 0.88);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+      overflow: hidden;
     }
-    .controls-panel { display: flex; flex-direction: column; gap: 10px; max-width: 720px; }
+    #minimap { width: 150px; height: 150px; display: block; }
+
+    /* Bottom Right Controls */
+    .hud-bottom-right {
+      position: fixed; bottom: 16px; right: 16px; z-index: 10;
+      display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
+    }
     .btn-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     button {
-      background: rgba(30, 41, 59, 0.85); color: var(--text);
+      background: rgba(30, 41, 59, 0.88); color: var(--text);
       border: 1px solid var(--border); border-radius: 8px;
       padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
-      transition: all 0.15s ease;
     }
-    button:hover { background: rgba(51, 65, 85, 0.95); border-color: var(--accent); transform: translateY(-1px); }
-    button.primary { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: #38bdf8; box-shadow: 0 0 16px var(--accent-glow); }
-    button.active-cam { background: rgba(56, 189, 248, 0.22); border-color: var(--accent); color: #7dd3fc; }
+    button:hover { background: rgba(51, 65, 85, 0.95); border-color: var(--accent); }
+    button.primary { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: #38bdf8; }
 
-    .sliders-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
-    .slider-item { display: flex; flex-direction: column; gap: 3px; min-width: 140px; }
-    .slider-item label { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
-    input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+    /* Repair Prompt */
+    #repair-prompt {
+      position: fixed; bottom: 185px; left: 50%; transform: translateX(-50%);
+      background: rgba(250, 204, 21, 0.95); color: #0f172a;
+      padding: 8px 18px; border-radius: 999px; font-weight: 800; font-size: 13px;
+      box-shadow: 0 0 20px rgba(250, 204, 21, 0.5); z-index: 15; display: none;
+    }
 
-    .help-card { font-size: 11px; color: var(--muted); line-height: 1.6; max-width: 320px; }
-    .help-card b { color: var(--text); }
-
-    /* Center Start / Game Over Overlay */
     #overlay {
-      position: fixed; inset: 0; background: rgba(5, 8, 20, 0.65);
-      backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center;
-      z-index: 20;
+      position: fixed; inset: 0; background: rgba(5, 8, 20, 0.7);
+      backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; z-index: 20;
     }
     #overlay.hidden { display: none; }
     .modal {
-      background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(15, 23, 42, 0.94); border: 1px solid rgba(56, 189, 248, 0.4);
       border-radius: 16px; padding: 28px 34px; text-align: center; max-width: 460px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
     }
     .modal h2 { font-size: 24px; margin-bottom: 8px; color: var(--accent); }
     .modal p { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 18px; }
@@ -103,269 +94,181 @@
 <body>
   <div id="canvas-container"></div>
 
-  <!-- Top HUD -->
   <div class="hud-top">
     <div class="glass-card brand">
       <div class="brand-dot"></div>
       <div>
-        <h1>SMARTGRID 3D</h1>
-        <span>Microgrid Digital Twin &amp; Arcade Simulator</span>
+        <h1>SMARTGRID 3D: CITY ENGINEER</h1>
+        <span>Open-World Microgrid Repair Mission</span>
       </div>
     </div>
 
     <div class="glass-card kpi-strip">
       <div class="kpi"><span class="kpi-label">Score</span><span class="kpi-val" id="hud-score" style="color:#38bdf8">0</span></div>
-      <div class="kpi"><span class="kpi-label">Orbs</span><span class="kpi-val" id="hud-orbs" style="color:#facc15">0</span></div>
-      <div class="kpi"><span class="kpi-label">Drone HP</span><span class="kpi-val" id="hud-hp" style="color:#4ade80">100%</span></div>
-      <div class="kpi"><span class="kpi-label">Turbo</span><span class="kpi-val" id="hud-turbo" style="color:#22d3ee">100%</span></div>
+      <div class="kpi"><span class="kpi-label">Repairs</span><span class="kpi-val" id="hud-repairs" style="color:#facc15">0</span></div>
+      <div class="kpi"><span class="kpi-label">Stamina</span><span class="kpi-val" id="hud-stamina" style="color:#22d3ee">100%</span></div>
       <div class="kpi"><span class="kpi-label">Stability</span><span class="kpi-val" id="hud-stab" style="color:#f472b6">100%</span></div>
       <div class="kpi"><span class="kpi-label">Time</span><span class="kpi-val" id="hud-time" style="color:#fde047">60.0s</span></div>
     </div>
 
     <div class="glass-card">
-      <div id="hud-status" class="status-pill status-ok">NORMAL OPERATION</div>
+      <div id="hud-status" class="status-pill status-ok">ALL SYSTEMS NORMAL</div>
     </div>
   </div>
 
-  <!-- Bottom Controls -->
-  <div class="hud-bottom">
-    <div class="glass-card controls-panel">
-      <div class="btn-row">
-        <button class="primary" id="btn-start">Start 60s Arcade</button>
-        <button id="btn-cycle">Play Day Cycle</button>
-        <button id="btn-boost">Battery Boost (+20%)</button>
-        <button id="btn-reset">Reset</button>
-        <span style="color:var(--border)">|</span>
-        <button class="cam-btn active-cam" data-cam="chase">Chase Cam</button>
-        <button class="cam-btn" data-cam="cockpit">Cockpit</button>
-        <button class="cam-btn" data-cam="overview">Overview</button>
-        <button class="cam-btn" data-cam="top">Top Map</button>
-      </div>
-      <div class="sliders-row">
-        <div class="slider-item">
-          <label>Time of Day <span id="val-time">12.0h</span></label>
-          <input type="range" id="sl-time" min="0" max="24" step="0.1" value="12" />
-        </div>
-        <div class="slider-item">
-          <label>Wind Speed <span id="val-wind">10 m/s</span></label>
-          <input type="range" id="sl-wind" min="0" max="25" step="0.5" value="10" />
-        </div>
-        <div class="slider-item">
-          <label>City Load <span id="val-load">70 kW</span></label>
-          <input type="range" id="sl-load" min="20" max="150" step="1" value="70" />
-        </div>
-        <div class="kpi"><span class="kpi-label">Supply / Load</span><span class="kpi-val" id="hud-kw" style="font-size:13px">118 / 70 kW</span></div>
-        <div class="kpi"><span class="kpi-label">Battery</span><span class="kpi-val" id="hud-batt" style="font-size:13px;color:#4ade80">75%</span></div>
-      </div>
-    </div>
+  <div class="minimap-wrap">
+    <canvas id="minimap" width="150" height="150"></canvas>
+  </div>
 
-    <div class="glass-card help-card">
-      <b>Controls:</b> <b>W/A/S/D</b> or <b>Arrows</b> = Fly Drone &bull; <b>Q/E</b> = Altitude &bull;
-      <b>Shift</b> = Turbo &bull; <b>Space</b> = Repair red lines &bull; <b>Click</b> = Inject/Repair fault.<br>
-      Collect yellow <b>Energy Orbs (+250)</b>, dodge red <b>Storms</b>, and hover over the <b>Substation Ring</b> to recharge.
+  <div id="repair-prompt">PRESS [E] TO REPAIR FAULT (+200 PTS)</div>
+
+  <div class="hud-bottom-right">
+    <div class="glass-card btn-row">
+      <button class="primary" id="btn-start">Start 60s Shift</button>
+      <button id="btn-cycle">Play Day Cycle</button>
+      <button id="btn-reset">Reset</button>
+    </div>
+    <div class="glass-card" style="font-size:11px;color:var(--muted);max-width:340px;">
+      <b style="color:var(--text)">Controls:</b> <b>W/A/S/D</b> or <b>Arrows</b> = Walk/Run &bull; <b>Shift</b> = Sprint &bull; <b>Space</b> = Jump &bull; <b>E</b> = Repair Fault.<br>
+      Follow the <b>red blips</b> on your GTA minimap to fix broken power lines!
     </div>
   </div>
 
-  <!-- Start / Game Over Modal -->
   <div id="overlay">
     <div class="modal">
-      <h2 id="modal-title">SMARTGRID 3D</h2>
-      <p id="modal-desc">Pilot the 3D Maintenance Drone across the smart-city microgrid. Collect Energy Orbs, dodge red Lightning Storms, and repair faulted transmission lines before city stability hits 0%.</p>
-      <button class="primary" id="btn-modal-start" style="padding:10px 24px;font-size:14px;">Launch 60s Mission</button>
+      <h2 id="modal-title">SMARTGRID 3D: CITY ENGINEER</h2>
+      <p id="modal-desc">Explore the open-world smart city on foot. Watch your GTA-style radar for red grid faults, sprint to the broken substation or power line, and press <b>E</b> to repair it before blackout!</p>
+      <button class="primary" id="btn-modal-start" style="padding:10px 24px;font-size:14px;">Start 60s Shift</button>
     </div>
   </div>
 
   <script type="module">
     import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
 
-    // Scene, Camera, Renderer
-    const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x070b18);
-    scene.fog = new THREE.FogExp2(0x070b18, 0.014);
+    scene.fog = new THREE.FogExp2(0x070b18, 0.012);
 
-    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 200);
-    camera.position.set(0, 18, 28);
-    camera.lookAt(0, 2, 0);
-
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 220);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    container.appendChild(renderer.domElement);
+    document.getElementById('canvas-container').appendChild(renderer.domElement);
 
-    // Lights
-    const ambient = new THREE.AmbientLight(0x475569, 1.4);
-    scene.add(ambient);
+    scene.add(new THREE.AmbientLight(0x475569, 1.5));
     const sunLight = new THREE.DirectionalLight(0xffffff, 2.0);
-    sunLight.position.set(0, 22, -2);
+    sunLight.position.set(10, 25, 10);
     scene.add(sunLight);
 
-    // Ground & Grid
+    // Open-World Ground & Paved Roads
     const ground = new THREE.Mesh(
-      new THREE.BoxGeometry(46, 0.3, 34),
-      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85 })
+      new THREE.BoxGeometry(80, 0.4, 80),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 })
     );
-    ground.position.y = -0.15;
+    ground.position.y = -0.2;
     scene.add(ground);
-    const grid = new THREE.GridHelper(44, 22, 0x1e293b, 0x1e293b);
-    grid.position.y = 0.02;
-    scene.add(grid);
 
-    // Smart-City Buildings + Windows
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+    const roadH = new THREE.Mesh(new THREE.BoxGeometry(76, 0.03, 5), roadMat);
+    roadH.position.set(0, 0.02, 4);
+    const roadV = new THREE.Mesh(new THREE.BoxGeometry(5, 0.03, 76), roadMat);
+    roadV.position.set(0, 0.02, 0);
+    scene.add(roadH, roadV);
+
+    // City Buildings
     const windows = [];
     const bSpecs = [
-      [8, 2.5, -4, 2.6, 5.0, 2.6],
-      [12.5, 3.8, -2.5, 3.0, 7.6, 3.0],
-      [9, 2.0, 2.5, 2.4, 4.0, 2.4],
-      [13.5, 4.2, 3.8, 2.8, 8.4, 2.8]
+      [12, 4, -10, 5, 8, 5], [20, 6, -8, 6, 12, 6], [14, 3.5, 12, 5, 7, 5],
+      [22, 5, 14, 6, 10, 6], [-18, 4, 14, 5, 8, 5], [-20, 3, -16, 6, 6, 6]
     ];
     bSpecs.forEach(([x, y, z, w, h, d]) => {
-      const b = new THREE.Mesh(
-        new THREE.BoxGeometry(w, h, d),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
-      );
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
       b.position.set(x, y, z);
       scene.add(b);
       for (let f = 0; f < 3; f++) {
         const win = new THREE.Mesh(
-          new THREE.BoxGeometry(w * 0.7, 0.4, 0.05),
-          new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xfacc15, emissiveIntensity: 0.8 })
+          new THREE.BoxGeometry(w * 0.7, 0.5, 0.06),
+          new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xfacc15, emissiveIntensity: 0.85 })
         );
-        win.position.set(x, y - h * 0.25 + f * (h * 0.28), z + d / 2 + 0.03);
+        win.position.set(x, y - h * 0.25 + f * (h * 0.28), z + d / 2 + 0.04);
         scene.add(win);
         windows.push(win);
       }
     });
 
-    // Substation & Docking Ring
-    const substation = new THREE.Mesh(
-      new THREE.BoxGeometry(3.4, 2.0, 2.6),
-      new THREE.MeshStandardMaterial({ color: 0x334155 })
-    );
-    substation.position.set(0, 1.0, 4);
-    scene.add(substation);
-
-    const dockRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.3, 0.1, 12, 48),
-      new THREE.MeshBasicMaterial({ color: 0x22d3ee })
-    );
-    dockRing.rotation.x = Math.PI / 2;
-    dockRing.position.set(0, 0.12, 4);
-    scene.add(dockRing);
-
-    // Clickable Transmission Lines
-    function makeLine(x1, y1, z1, x2, y2, z2, col, key) {
-      const start = new THREE.Vector3(x1, y1, z1);
-      const end = new THREE.Vector3(x2, y2, z2);
-      const len = start.distanceTo(end);
-      const mesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.14, 0.14, len, 12),
-        new THREE.MeshBasicMaterial({ color: col })
-      );
-      mesh.position.copy(start).lerp(end, 0.5);
-      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.clone().sub(start).normalize());
-      mesh.userData = { key, start, end, okColor: col };
-      scene.add(mesh);
-      return mesh;
-    }
-    const lines = {
-      solar: makeLine(-10, 0.3, 4, -1.5, 1.0, 4, 0x22d3ee, 'solar'),
-      wind: makeLine(-10, 0.3, -6, 0, 1.0, 4, 0x22d3ee, 'wind'),
-      city: makeLine(1.7, 1.0, 4, 8, 1.0, 2.5, 0x22c55e, 'city')
-    };
-
-    // Sun
-    const sunMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(1.7, 24, 24),
-      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
-    );
-    scene.add(sunMesh);
-
-    // Solar Panels
-    const panels = [];
-    [-13, -8].forEach(x => {
-      const mount = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.4, 12), new THREE.MeshStandardMaterial({ color: 0x64748b }));
-      mount.position.set(x, 0.7, 4);
-      scene.add(mount);
-      const panel = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.12, 1.8), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.4, roughness: 0.3 }));
-      panel.position.set(x, 1.5, 4);
-      scene.add(panel);
-      panels.push(panel);
+    // Solar Farm, Wind Ridge & Substation
+    [-16, -11].forEach(x => {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.15, 2.2), new THREE.MeshStandardMaterial({ color: 0x1d4ed8 }));
+      p.position.set(x, 1.4, 10);
+      p.rotation.x = 0.3;
+      scene.add(p);
     });
 
-    // Wind Turbines
     const turbines = [];
-    [-13, -8].forEach(x => {
-      const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 5.8, 12), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
-      tower.position.set(x, 2.9, -6);
-      scene.add(tower);
-      const rotor = new THREE.Group();
-      rotor.position.set(x, 5.9, -5.75);
+    [-16, -11].forEach(x => {
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 6, 12), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+      t.position.set(x, 3, -10);
+      scene.add(t);
+      const r = new THREE.Group();
+      r.position.set(x, 6, -9.7);
       for (let i = 0; i < 3; i++) {
-        const blade = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.2, 0.06), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
-        const ang = (i * 2 * Math.PI) / 3;
-        blade.position.set(Math.cos(ang) * 1.1, Math.sin(ang) * 1.1, 0);
-        blade.rotation.z = ang;
-        rotor.add(blade);
+        const bl = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.22, 0.06), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+        const a = (i * 2 * Math.PI) / 3;
+        bl.position.set(Math.cos(a) * 1.2, Math.sin(a) * 1.2, 0);
+        bl.rotation.z = a;
+        r.add(bl);
       }
-      scene.add(rotor);
-      turbines.push(rotor);
+      scene.add(r);
+      turbines.push(r);
     });
 
-    // Player Drone Rig
-    const drone = new THREE.Group();
-    drone.position.set(0, 3.2, 8);
-    const dHub = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-    const dRing = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.07, 10, 32), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-    dRing.rotation.x = Math.PI / 2;
-    drone.add(dHub, dRing);
-    scene.add(drone);
-
-    // Collectible Energy Orbs
-    const orbs = [
-      [-5, 2.8, 1], [-8.5, 3.5, -1.5], [3, 2.6, -2], [7.5, 4.0, 6], [-2, 3.0, 6.5]
-    ].map(([x, y, z]) => {
-      const g = new THREE.Group();
-      g.position.set(x, y, z);
-      const c = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 16), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
-      const r = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.05, 8, 24), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
-      r.rotation.x = Math.PI / 2;
-      g.add(c, r);
-      scene.add(g);
-      return { group: g, base: new THREE.Vector3(x, y, z), active: true };
+    // Faultable Grid Stations
+    const stations = {
+      solar: { pos: new THREE.Vector3(-13.5, 0.8, 10), fault: false, color: 0x22d3ee },
+      wind: { pos: new THREE.Vector3(-13.5, 0.8, -10), fault: false, color: 0x22d3ee },
+      city: { pos: new THREE.Vector3(6, 1.0, 4), fault: false, color: 0x22c55e }
+    };
+    Object.values(stations).forEach(st => {
+      st.mesh = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.6, 2.2), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+      st.mesh.position.copy(st.pos);
+      st.beacon = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 16), new THREE.MeshBasicMaterial({ color: st.color }));
+      st.beacon.position.set(st.pos.x, st.pos.y + 1.4, st.pos.z);
+      st.ring = new THREE.Mesh(new THREE.RingGeometry(1.8, 2.2, 32), new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide }));
+      st.ring.rotation.x = -Math.PI / 2;
+      st.ring.position.set(st.pos.x, 0.06, st.pos.z);
+      st.ring.visible = false;
+      scene.add(st.mesh, st.beacon, st.ring);
     });
 
-    // Red Lightning Storm Hazards
-    const hazards = [
-      [-4, 3.0, -4.5], [2, 3.2, 1.5], [-1, 2.8, -1]
-    ].map(([x, y, z]) => {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.65, 16, 16), new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.85 }));
-      m.position.set(x, y, z);
-      scene.add(m);
-      return { mesh: m, base: new THREE.Vector3(x, y, z) };
-    });
+    // 3D Engineer Character (GTA Third-Person)
+    const player = new THREE.Group();
+    player.position.set(0, 0, 12);
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 0.4), new THREE.MeshStandardMaterial({ color: 0x0284c7 }));
+    torso.position.y = 1.25;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
+    head.position.y = 1.95;
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.8, 0.25), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+    legL.position.set(-0.18, 0.4, 0);
+    const legR = legL.clone();
+    legR.position.x = 0.18;
+    player.add(torso, head, legL, legR);
+    scene.add(player);
 
     // State
     const state = {
-      time: 12, wind: 10, load: 70, battery: 75,
-      autoCycle: false, gameActive: false, gameOver: false,
-      score: 0, orbs: 0, hp: 100, turbo: 100, stability: 100, timeLeft: 60,
-      nextFault: 3.5, cam: 'chase', keys: new Set(),
-      faults: { solar: false, wind: false, city: false }
+      gameActive: false, gameOver: false, score: 0, repairs: 0,
+      stamina: 100, stability: 100, timeLeft: 60, nextFault: 3.0,
+      autoCycle: false, time: 12, keys: new Set(), vy: 0, onGround: true
     };
 
-    // UI Bindings
     const overlay = document.getElementById('overlay');
     function startGame() {
       state.gameActive = true; state.gameOver = false;
-      state.score = 0; state.orbs = 0; state.hp = 100; state.turbo = 100;
-      state.stability = 100; state.timeLeft = 60; state.nextFault = 3.5;
-      state.autoCycle = true;
-      drone.position.set(0, 3.2, 8);
-      orbs.forEach(o => { o.active = true; o.group.visible = true; });
-      Object.keys(state.faults).forEach(k => {
-        state.faults[k] = false;
-        lines[k].material.color.setHex(lines[k].userData.okColor);
+      state.score = 0; state.repairs = 0; state.stamina = 100;
+      state.stability = 100; state.timeLeft = 60; state.nextFault = 2.5;
+      player.position.set(0, 0, 12);
+      Object.values(stations).forEach(st => {
+        st.fault = false; st.beacon.material.color.setHex(st.color); st.ring.visible = false;
       });
       overlay.classList.add('hidden');
     }
@@ -375,203 +278,127 @@
       state.autoCycle = !state.autoCycle;
       e.target.textContent = state.autoCycle ? 'Pause Day Cycle' : 'Play Day Cycle';
     };
-    document.getElementById('btn-boost').onclick = () => {
-      if (state.battery >= 15) { state.battery -= 15; state.stability = Math.min(100, state.stability + 20); state.turbo = Math.min(100, state.turbo + 35); }
-    };
     document.getElementById('btn-reset').onclick = () => location.reload();
-
-    document.querySelectorAll('.cam-btn').forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active-cam'));
-        btn.classList.add('active-cam');
-        state.cam = btn.dataset.cam;
-      };
-    });
-
-    const slTime = document.getElementById('sl-time');
-    const slWind = document.getElementById('sl-wind');
-    const slLoad = document.getElementById('sl-load');
-    slTime.oninput = () => { state.time = parseFloat(slTime.value); };
-    slWind.oninput = () => { state.wind = parseFloat(slWind.value); };
-    slLoad.oninput = () => { state.load = parseFloat(slLoad.value); };
 
     window.addEventListener('keydown', e => state.keys.add(e.key.toLowerCase()));
     window.addEventListener('keyup', e => state.keys.delete(e.key.toLowerCase()));
-
-    // Raycaster for 3D Line Click Faults
-    const raycaster = new THREE.Raycaster();
-    const mouse = new THREE.Vector2();
-    renderer.domElement.addEventListener('click', (e) => {
-      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-      raycaster.setFromCamera(mouse, camera);
-      const hits = raycaster.intersectObjects(Object.values(lines));
-      if (hits.length > 0) {
-        const obj = hits[0].object;
-        const k = obj.userData.key;
-        const wasFault = state.faults[k];
-        state.faults[k] = !wasFault;
-        obj.material.color.setHex(state.faults[k] ? 0xef4444 : obj.userData.okColor);
-        if (state.gameActive && wasFault) state.score += 120;
-      }
-    });
-
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // Main 60 FPS Loop
+    const minimap = document.getElementById('minimap').getContext('2d');
+    const repairPrompt = document.getElementById('repair-prompt');
     let last = performance.now();
-    let elapsed = 0;
-    const heading = new THREE.Vector3(0, 0, -1);
+    let walkPhase = 0;
 
     function animate(now) {
       requestAnimationFrame(animate);
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      elapsed += dt;
 
-      if (state.autoCycle) {
-        state.time = (state.time + dt * 0.6) % 24;
-        slTime.value = state.time.toFixed(1);
-      }
-
-      // Sun Orbit & Day/Night
-      const theta = ((state.time - 6) / 24) * Math.PI * 2;
-      sunMesh.position.set(22 * Math.cos(theta), 22 * Math.sin(theta), -2);
-      const isDay = sunMesh.position.y > 0;
-      sunMesh.visible = sunMesh.position.y > -2;
-      sunLight.position.copy(sunMesh.position);
-      sunLight.intensity = isDay ? 2.2 : 0.35;
+      if (state.autoCycle) state.time = (state.time + dt * 0.6) % 24;
+      const isDay = state.time >= 6 && state.time <= 18;
+      sunLight.intensity = isDay ? 2.1 : 0.4;
       windows.forEach(w => w.material.emissiveIntensity = isDay ? 0.1 : 0.9);
+      turbines.forEach(t => t.rotation.z += 3.5 * dt);
 
-      // Turbines
-      turbines.forEach(t => t.rotation.z += state.wind * 0.35 * dt);
-
-      // Drone Movement
+      // Character Movement
       const move = new THREE.Vector3();
       if (state.keys.has('w') || state.keys.has('arrowup')) move.z -= 1;
       if (state.keys.has('s') || state.keys.has('arrowdown')) move.z += 1;
       if (state.keys.has('a') || state.keys.has('arrowleft')) move.x -= 1;
       if (state.keys.has('d') || state.keys.has('arrowright')) move.x += 1;
-      if (state.keys.has('q')) move.y += 1;
-      if (state.keys.has('e')) move.y -= 1;
 
-      let spd = 13;
-      if (state.keys.has('shift') && state.turbo > 0) {
-        spd = 22; state.turbo = Math.max(0, state.turbo - 25 * dt);
+      let spd = 8.5;
+      if (state.keys.has('shift') && state.stamina > 0 && move.lengthSq() > 0) {
+        spd = 14.5; state.stamina = Math.max(0, state.stamina - 22 * dt);
       } else {
-        state.turbo = Math.min(100, state.turbo + 8 * dt);
+        state.stamina = Math.min(100, state.stamina + 12 * dt);
       }
+
       if (move.lengthSq() > 0) {
         move.normalize();
-        if (move.x !== 0 || move.z !== 0) heading.set(move.x, 0, move.z).normalize();
-        drone.position.addScaledVector(move, spd * dt);
-        drone.position.x = Math.max(-19, Math.min(19, drone.position.x));
-        drone.position.y = Math.max(1.2, Math.min(11, drone.position.y));
-        drone.position.z = Math.max(-13, Math.min(13, drone.position.z));
-      }
-      dRing.rotation.z += 4 * dt;
-
-      // Spacebar Repair
-      if (state.keys.has(' ')) {
-        Object.entries(lines).forEach(([k, mesh]) => {
-          if (state.faults[k] && drone.position.distanceTo(mesh.position) < 5.5) {
-            state.faults[k] = false;
-            mesh.material.color.setHex(mesh.userData.okColor);
-            if (state.gameActive) state.score += 150;
-          }
-        });
+        player.position.addScaledVector(move, spd * dt);
+        player.position.x = Math.max(-34, Math.min(34, player.position.x));
+        player.position.z = Math.max(-34, Math.min(34, player.position.z));
+        player.rotation.y = Math.atan2(move.x, move.z);
+        walkPhase += dt * spd * 1.4;
+        legL.rotation.x = Math.sin(walkPhase) * 0.6;
+        legR.rotation.x = -Math.sin(walkPhase) * 0.6;
+      } else {
+        legL.rotation.x = 0; legR.rotation.x = 0;
       }
 
-      // Substation Recharge
-      if (drone.position.distanceTo(new THREE.Vector3(0, 2, 4)) < 2.8) {
-        state.turbo = Math.min(100, state.turbo + 35 * dt);
-        state.hp = Math.min(100, state.hp + 15 * dt);
-      }
+      // Jump
+      if (state.keys.has(' ') && state.onGround) { state.vy = 7.5; state.onGround = false; }
+      state.vy -= 18 * dt;
+      player.position.y += state.vy * dt;
+      if (player.position.y <= 0) { player.position.y = 0; state.vy = 0; state.onGround = true; }
 
-      // Orbs & Hazards
-      orbs.forEach((o, i) => {
-        if (!o.active) return;
-        o.group.position.y = o.base.y + Math.sin(elapsed * 3 + i) * 0.25;
-        o.group.rotation.y += 2 * dt;
-        if (drone.position.distanceTo(o.group.position) < 1.35) {
-          o.active = false; o.group.visible = false;
-          state.orbs++; state.score += 250; state.turbo = Math.min(100, state.turbo + 20);
-        }
+      // Proximity Repair Check
+      let nearFault = null;
+      Object.values(stations).forEach(st => {
+        if (st.fault && player.position.distanceTo(st.pos) < 3.6) nearFault = st;
       });
-      hazards.forEach((h, i) => {
-        h.mesh.position.x = h.base.x + Math.sin(elapsed * 1.8 + i) * 0.9;
-        h.mesh.position.y = h.base.y + Math.cos(elapsed * 2.2 + i) * 0.35;
-        if (drone.position.distanceTo(h.mesh.position) < 1.35) {
-          state.hp = Math.max(0, state.hp - 28 * dt);
-        }
-      });
-
-      // Energy Balance
-      const solarKw = (state.faults.solar || !isDay) ? 0 : 95 * Math.max(0, Math.min(1, sunMesh.position.y / 22));
-      const windKw = state.faults.wind ? 0 : Math.min(85, Math.pow(state.wind, 1.4) * 0.95);
-      const supply = solarKw + windKw;
-      state.battery = Math.max(0, Math.min(100, state.battery + ((supply - state.load) / 120) * dt * 15));
+      repairPrompt.style.display = nearFault ? 'block' : 'none';
+      if (nearFault && state.keys.has('e')) {
+        nearFault.fault = false;
+        nearFault.beacon.material.color.setHex(nearFault.color);
+        nearFault.ring.visible = false;
+        state.repairs++; state.score += 200;
+      }
 
       // Gameplay Loop
       if (state.gameActive && !state.gameOver) {
         state.timeLeft = Math.max(0, state.timeLeft - dt);
         state.nextFault -= dt;
         if (state.nextFault <= 0) {
-          const keys = ['solar', 'wind', 'city'];
-          const pick = keys[Math.floor(Math.random() * keys.length)];
-          state.faults[pick] = true;
-          lines[pick].material.color.setHex(0xef4444);
-          state.nextFault = 4 + Math.random() * 3.5;
+          const keys = Object.keys(stations);
+          const pick = stations[keys[Math.floor(Math.random() * keys.length)]];
+          pick.fault = true; pick.beacon.material.color.setHex(0xef4444); pick.ring.visible = true;
+          state.nextFault = 4.0 + Math.random() * 3.5;
         }
-        const fCount = Object.values(state.faults).filter(Boolean).length;
-        if (fCount > 0 || supply - state.load < -25) {
-          state.stability = Math.max(0, state.stability - 4.5 * Math.max(1, fCount) * dt);
-        } else {
-          state.stability = Math.min(100, state.stability + 1.5 * dt);
-          state.score += 10 * dt;
-        }
-        if (state.stability <= 0 || state.hp <= 0 || state.timeLeft <= 0) {
+        const fCount = Object.values(stations).filter(s => s.fault).length;
+        if (fCount > 0) state.stability = Math.max(0, state.stability - 4.2 * fCount * dt);
+        else { state.stability = Math.min(100, state.stability + 1.5 * dt); state.score += 10 * dt; }
+
+        if (state.stability <= 0 || state.timeLeft <= 0) {
           state.gameActive = false; state.gameOver = true;
-          document.getElementById('modal-title').textContent = (state.stability <= 0 || state.hp <= 0) ? 'BLACKOUT — GAME OVER' : 'SHIFT COMPLETE!';
-          document.getElementById('modal-desc').textContent = `Final Score: ${Math.floor(state.score)} | Orbs Collected: ${state.orbs} | Grid Stability: ${Math.floor(state.stability)}%`;
+          document.getElementById('modal-title').textContent = state.stability <= 0 ? 'CITY BLACKOUT!' : 'SHIFT COMPLETE!';
+          document.getElementById('modal-desc').textContent = `Score: ${Math.floor(state.score)} | Repairs: ${state.repairs} | Stability: ${Math.floor(state.stability)}%`;
           overlay.classList.remove('hidden');
         }
       }
 
-      // Camera
-      if (state.cam === 'chase') {
-        const targetPos = drone.position.clone().addScaledVector(heading, -7.5).add(new THREE.Vector3(0, 3.5, 0));
-        camera.position.lerp(targetPos, 0.12);
-        camera.lookAt(drone.position.clone().addScaledVector(heading, 3));
-      } else if (state.cam === 'cockpit') {
-        camera.position.copy(drone.position).addScaledVector(heading, 0.6);
-        camera.lookAt(drone.position.clone().addScaledVector(heading, 10));
-      } else if (state.cam === 'overview') {
-        camera.position.set(0, 18, 28); camera.lookAt(0, 2, 0);
-      } else if (state.cam === 'top') {
-        camera.position.set(0, 36, 0.1); camera.lookAt(0, 0, 0);
-      }
+      // Third-Person GTA Camera
+      const camTarget = player.position.clone().add(new THREE.Vector3(0, 5.5, 9.5));
+      camera.position.lerp(camTarget, 0.12);
+      camera.lookAt(player.position.x, player.position.y + 1.5, player.position.z);
+
+      // Draw GTA Minimap
+      minimap.clearRect(0, 0, 150, 150);
+      minimap.fillStyle = '#0f172a'; minimap.fillRect(0, 0, 150, 150);
+      minimap.strokeStyle = '#334155'; minimap.lineWidth = 6;
+      minimap.beginPath(); minimap.moveTo(0, 75 + 4 * 2); minimap.lineTo(150, 75 + 4 * 2); minimap.stroke();
+      minimap.beginPath(); minimap.moveTo(75, 0); minimap.lineTo(75, 150); minimap.stroke();
+      Object.values(stations).forEach(st => {
+        minimap.fillStyle = st.fault ? '#ef4444' : '#22c55e';
+        minimap.beginPath(); minimap.arc(75 + st.pos.x * 2, 75 + st.pos.z * 2, st.fault ? 6 : 4, 0, Math.PI * 2); minimap.fill();
+      });
+      minimap.fillStyle = '#38bdf8';
+      minimap.beginPath(); minimap.arc(75 + player.position.x * 2, 75 + player.position.z * 2, 5, 0, Math.PI * 2); minimap.fill();
 
       // Update HUD
       document.getElementById('hud-score').textContent = Math.floor(state.score);
-      document.getElementById('hud-orbs').textContent = state.orbs;
-      document.getElementById('hud-hp').textContent = `${Math.floor(state.hp)}%`;
-      document.getElementById('hud-turbo').textContent = `${Math.floor(state.turbo)}%`;
+      document.getElementById('hud-repairs').textContent = state.repairs;
+      document.getElementById('hud-stamina').textContent = `${Math.floor(state.stamina)}%`;
       document.getElementById('hud-stab').textContent = `${Math.floor(state.stability)}%`;
       document.getElementById('hud-time').textContent = `${state.timeLeft.toFixed(1)}s`;
-      document.getElementById('val-time').textContent = `${state.time.toFixed(1)}h`;
-      document.getElementById('val-wind').textContent = `${state.wind.toFixed(1)} m/s`;
-      document.getElementById('val-load').textContent = `${state.load} kW`;
-      document.getElementById('hud-kw').textContent = `${Math.floor(supply)} / ${state.load} kW`;
-      document.getElementById('hud-batt').textContent = `${Math.floor(state.battery)}%`;
-
-      const anyFault = Object.values(state.faults).some(Boolean);
+      const anyFault = Object.values(stations).some(s => s.fault);
       const pill = document.getElementById('hud-status');
-      pill.textContent = anyFault ? 'FAULT DETECTED — REPAIR' : 'NORMAL OPERATION';
+      pill.textContent = anyFault ? 'FAULT ACTIVE — CHECK RADAR' : 'ALL SYSTEMS NORMAL';
       pill.className = `status-pill ${anyFault ? 'status-fault' : 'status-ok'}`;
 
       renderer.render(scene, camera);
