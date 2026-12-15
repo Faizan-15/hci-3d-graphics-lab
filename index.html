@@ -153,12 +153,32 @@
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
     document.getElementById('canvas-container').appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight(0x475569, 1.5));
-    const sunLight = new THREE.DirectionalLight(0xffffff, 2.0);
+    const hemiLight = new THREE.HemisphereLight(0x38bdf8, 0x0f172a, 0.7);
+    scene.add(hemiLight);
+    const sunLight = new THREE.DirectionalLight(0xffffff, 2.4);
     sunLight.position.set(10, 25, 10);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 1;
+    sunLight.shadow.camera.far = 110;
+    sunLight.shadow.camera.left = -40;
+    sunLight.shadow.camera.right = 40;
+    sunLight.shadow.camera.top = 40;
+    sunLight.shadow.camera.bottom = -40;
+    sunLight.shadow.bias = -0.0005;
     scene.add(sunLight);
+
+    const sunMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(2.2, 24, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfde047 })
+    );
+    scene.add(sunMesh);
 
     // Open-World Ground & Paved Roads
     const ground = new THREE.Mesh(
@@ -166,6 +186,7 @@
       new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 })
     );
     ground.position.y = -0.2;
+    ground.receiveShadow = true;
     scene.add(ground);
 
     const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
@@ -182,8 +203,10 @@
       [22, 5, 14, 6, 10, 6], [-18, 4, 14, 5, 8, 5], [-20, 3, -16, 6, 6, 6]
     ];
     bSpecs.forEach(([x, y, z, w, h, d]) => {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 }));
       b.position.set(x, y, z);
+      b.castShadow = true;
+      b.receiveShadow = true;
       scene.add(b);
       for (let f = 0; f < 3; f++) {
         const win = new THREE.Mesh(
@@ -251,8 +274,21 @@
     legL.position.set(-0.18, 0.4, 0);
     const legR = legL.clone();
     legR.position.x = 0.18;
+    [torso, head, legL, legR].forEach(m => { m.castShadow = true; });
     player.add(torso, head, legL, legR);
     scene.add(player);
+
+    // Streetlights that auto-illuminate at night
+    const streetBulbs = [];
+    [-20, -8, 8, 20].forEach(x => {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+      pole.position.set(x, 2.1, 1.2);
+      pole.castShadow = true;
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 1.0 }));
+      bulb.position.set(x, 4.2, 1.2);
+      scene.add(pole, bulb);
+      streetBulbs.push(bulb);
+    });
 
     // State
     const state = {
@@ -299,10 +335,29 @@
       last = now;
 
       if (state.autoCycle) state.time = (state.time + dt * 0.6) % 24;
-      const isDay = state.time >= 6 && state.time <= 18;
-      sunLight.intensity = isDay ? 2.1 : 0.4;
-      windows.forEach(w => w.material.emissiveIntensity = isDay ? 0.1 : 0.9);
-      turbines.forEach(t => t.rotation.z += 3.5 * dt);
+      const theta = ((state.time - 6) / 24) * Math.PI * 2;
+      const sunX = 34 * Math.cos(theta);
+      const sunY = 34 * Math.sin(theta);
+      sunMesh.position.set(sunX, sunY, -10);
+      sunLight.position.set(sunX, Math.max(4, sunY), -10);
+      const isDay = sunY > 0;
+      const dayFactor = Math.max(0, Math.min(1, sunY / 34));
+      sunMesh.visible = sunY > -3;
+      sunLight.intensity = isDay ? (0.8 + 1.8 * dayFactor) : 0.25;
+      sunLight.color.setHSL(0.1 + 0.04 * dayFactor, 0.9 - 0.7 * dayFactor, 0.65 + 0.35 * dayFactor);
+      hemiLight.intensity = isDay ? (0.4 + 0.6 * dayFactor) : 0.25;
+
+      const skyCol = new THREE.Color().setRGB(
+        0.03 + 0.16 * dayFactor,
+        0.05 + 0.28 * dayFactor,
+        0.10 + 0.45 * dayFactor
+      );
+      scene.background.copy(skyCol);
+      scene.fog.color.copy(skyCol);
+
+      windows.forEach(w => w.material.emissiveIntensity = isDay ? 0.1 : 0.95);
+      streetBulbs.forEach(b => b.material.emissiveIntensity = isDay ? 0.05 : 1.4);
+      turbines.forEach(t => t.rotation.z += state.wind * 0.35 * dt);
 
       // Character Movement
       const move = new THREE.Vector3();
