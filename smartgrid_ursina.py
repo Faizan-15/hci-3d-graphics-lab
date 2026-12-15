@@ -13,14 +13,16 @@ from ursina import (
     held_keys,
     time,
 )
+from ursina.shaders import lit_with_shadows_shader
 
 app = Ursina(title="SmartGrid 3D — Open-World City Engineer (Ursina/Panda3D)", borderless=False)
+Entity.default_shader = lit_with_shadows_shader
 
 # Sky & Lighting (Dynamic Sun + Real-Time Shadows)
 sky = Sky(color=color.rgb(12, 18, 36))
 sun_light = DirectionalLight(shadows=True, color=color.white)
 sun_light.look_at(Vec3(1, -1, 1))
-ambient = AmbientLight(color=color.rgba(100, 130, 180, 110))
+ambient = AmbientLight(color=color.rgba(70, 95, 140, 80))
 
 sun_sphere = Entity(model="sphere", scale=3.0, color=color.yellow, unlit=True)
 
