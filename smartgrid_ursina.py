@@ -60,18 +60,35 @@ for x in (-16, -11):
 turbines = []
 for x in (-16, -11):
     Entity(model="cube", position=(x, 3, -10), scale=(0.4, 6, 0.4), color=color.light_gray)
-    rotor = Entity(position=(x, 6, -9.6))
+    hub = Entity(parent=None, model="sphere", position=(x, 6, -9.6), scale=0.65, color=color.white)
+    rotor = Entity(position=(x, 6, -9.55))
     for i in range(3):
-        ang = i * 120
+        pivot = Entity(parent=rotor, rotation_z=i * 120)
         Entity(
-            parent=rotor,
+            parent=pivot,
             model="cube",
             scale=(2.4, 0.22, 0.06),
-            position=(math.cos(math.radians(ang)) * 1.2, math.sin(math.radians(ang)) * 1.2, 0),
-            rotation_z=ang,
+            position=(1.2, 0, 0),
             color=color.white,
         )
     turbines.append(rotor)
+
+# Main Grid Substation + 3D Power Transmission Lines linking Solar & Wind -> Substation -> City
+substation_pos = Vec3(0, 1.0, 4)
+Entity(model="cube", position=substation_pos, scale=(3.4, 2.0, 2.8), color=color.rgb32(30, 58, 95))
+substation_led = Entity(model="sphere", position=substation_pos + Vec3(0, 1.5, 0), scale=0.7, color=color.green, unlit=True)
+
+def make_grid_line(p1, p2, col):
+    mid = (p1 + p2) * 0.5
+    line = Entity(model="cube", position=mid, scale=(0.22, 0.22, (p2 - p1).length()), color=col, unlit=True)
+    line.look_at(p2)
+    return line
+
+grid_lines = {
+    "solar": make_grid_line(Vec3(-13.5, 0.8, 10), substation_pos, color.cyan),
+    "wind": make_grid_line(Vec3(-13.5, 0.8, -10), substation_pos, color.cyan),
+    "city": make_grid_line(substation_pos, Vec3(12, 1.0, 4), color.green),
+}
 
 # Faultable Grid Stations
 stations = {
@@ -94,9 +111,9 @@ leg_r = Entity(parent=player, model="cube", position=(0.18, 0.4, 0), scale=(0.25
 hud_text = Text(text="", position=(-0.86, 0.46), scale=1.05, color=color.white)
 prompt_text = Text(text="PRESS [E] TO REPAIR FAULT (+200)", position=(-0.25, -0.35), scale=1.3, color=color.yellow, enabled=False)
 help_text = Text(
-    text="WASD/Arrows: Move | Shift: Sprint | Space: Jump | E: Repair | Scroll/+/-: Zoom | G: Start 60s | T: Day/Night",
-    position=(-0.86, -0.46),
-    scale=0.82,
+    text="WASD: Move | Shift: Sprint | Space: Jump | E: Repair | 1-5: Views | Scroll/+/-: Zoom | [/]: Load | G: Start | T: Day/Night",
+    position=(-0.88, -0.46),
+    scale=0.76,
     color=color.light_gray,
 )
 
@@ -109,7 +126,11 @@ state = {
     "time_left": 60.0,
     "next_fault": 3.0,
     "time_of_day": 12.0,
+    "wind_speed": 10.0,
+    "city_load": 70.0,
+    "battery_soc": 75.0,
     "auto_cycle": True,
+    "cam_mode": "1",
     "cam_zoom": 1.0,
     "vy": 0.0,
     "on_ground": True,
@@ -136,6 +157,12 @@ def input(key):
         start_shift()
     elif key == "t":
         state["auto_cycle"] = not state["auto_cycle"]
+    elif key in ("1", "2", "3", "4", "5"):
+        state["cam_mode"] = key
+    elif key == "[":
+        state["city_load"] = max(20.0, state["city_load"] - 10.0)
+    elif key == "]":
+        state["city_load"] = min(150.0, state["city_load"] + 10.0)
     elif key in ("scroll up", "=", "+"):
         state["cam_zoom"] = max(0.45, state["cam_zoom"] - 0.12)
     elif key in ("scroll down", "-"):
@@ -144,12 +171,15 @@ def input(key):
         state["vy"] = 8.0
         state["on_ground"] = False
     elif key == "e":
-        for st in stations.values():
+        for name, st in stations.items():
             if st["fault"] and (player.position - st["pos"]).length() < 4.0:
                 st["fault"] = False
                 st["beacon"].color = st["ok_color"]
+                grid_lines[name].color = st["ok_color"]
                 state["repairs"] += 1
                 state["score"] += 200
+        if not any(s["fault"] for s in stations.values()):
+            substation_led.color = color.green
 
 
 def update():
@@ -212,9 +242,12 @@ def update():
         state["time_left"] = max(0.0, state["time_left"] - dt)
         state["next_fault"] -= dt
         if state["next_fault"] <= 0:
-            pick = random.choice(list(stations.values()))
+            name = random.choice(list(stations.keys()))
+            pick = stations[name]
             pick["fault"] = True
             pick["beacon"].color = color.red
+            grid_lines[name].color = color.red
+            substation_led.color = color.red
             state["next_fault"] = random.uniform(4.0, 7.5)
 
         f_count = sum(1 for st in stations.values() if st["fault"])
@@ -228,16 +261,38 @@ def update():
             state["game_active"] = False
             state["game_over"] = True
 
-    # Third-Person Camera with Zoom
-    camera.position = player.position + Vec3(0, 6.5, -11.5) * state["cam_zoom"]
-    camera.look_at(player.position + Vec3(0, 1.5, 0))
+    # Electricity Supply, Load & Battery Management
+    solar_kw = 0.0 if (stations["solar"]["fault"] or not is_day) else 95.0 * day_factor
+    wind_kw = 0.0 if stations["wind"]["fault"] else min(85.0, (state["wind_speed"] ** 1.4) * 0.95)
+    total_supply = solar_kw + wind_kw
+    net_kw = total_supply - state["city_load"]
+    state["battery_soc"] = max(0.0, min(100.0, state["battery_soc"] + (net_kw / 120.0) * dt * 15.0))
 
-    status = "GAME OVER" if state["game_over"] else ("ACTIVE SHIFT" if state["game_active"] else "PRESS [G] TO START")
+    # Multiple HCI Camera Views (1: Follow, 2: Front, 3: Side, 4: Top Grid, 5: Isometric)
+    z = state["cam_zoom"]
+    if state["cam_mode"] == "1":
+        camera.position = player.position + Vec3(0, 6.5, -11.5) * z
+        camera.look_at(player.position + Vec3(0, 1.5, 0))
+    elif state["cam_mode"] == "2":
+        camera.position = Vec3(0, 8, -34) * z
+        camera.look_at(Vec3(0, 2, 0))
+    elif state["cam_mode"] == "3":
+        camera.position = Vec3(-36, 9, 0) * z
+        camera.look_at(Vec3(0, 2, 0))
+    elif state["cam_mode"] == "4":
+        camera.position = Vec3(0, 48 * z, 0.1)
+        camera.look_at(Vec3(0, 0, 0))
+    elif state["cam_mode"] == "5":
+        camera.position = Vec3(26, 22, -26) * z
+        camera.look_at(Vec3(0, 2, 0))
+
+    view_names = {"1": "Follow", "2": "Front", "3": "Side", "4": "Top Grid", "5": "Isometric"}
+    status = "GAME OVER" if state["game_over"] else ("ACTIVE" if state["game_active"] else "PRESS [G] TO START")
     hud_text.text = (
-        f"SMARTGRID 3D (URSINA) | {status} | "
-        f"Score: {int(state['score'])} | Repairs: {state['repairs']} | "
-        f"Stability: {state['stability']:.0f}% | Time: {state['time_left']:.1f}s | "
-        f"Sun: {state['time_of_day']:04.1f}h"
+        f"SMARTGRID 3D | {status} | View[{state['cam_mode']}]: {view_names[state['cam_mode']]} | "
+        f"Score: {int(state['score'])} | Stab: {state['stability']:.0f}% | Time: {state['time_left']:.1f}s\n"
+        f"Solar: {solar_kw:.0f}kW + Wind: {wind_kw:.0f}kW = {total_supply:.0f}kW | "
+        f"City Load: {state['city_load']:.0f}kW | Battery: {state['battery_soc']:.0f}% | Sun: {state['time_of_day']:04.1f}h"
     )
 
 
