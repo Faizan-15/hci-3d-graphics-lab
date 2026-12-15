@@ -9,14 +9,14 @@ def create_telemetry_hud(scene):
 
 
 def update_telemetry_hud(hud, state, balance, is_day):
-    """Update the dual-coded accessibility HUD with game score & microgrid metrics."""
+    """Update the dual-coded accessibility HUD with arcade score, drone status, and grid metrics."""
     any_fault = any(state["faults"].values())
     if state["game_over"]:
-        if state["stability"] <= 0:
+        if state["stability"] <= 0 or state["drone_hp"] <= 0:
             status_badge = (
                 "<span style='background:#7f1d1d;color:#fecaca;padding:3px 8px;"
                 "border-radius:4px;font-weight:bold;'>"
-                f"[BLACKOUT — GAME OVER | FINAL SCORE: {int(state['score'])}]"
+                f"[BLACKOUT / DRONE DOWN — GAME OVER | FINAL SCORE: {int(state['score'])}]"
                 "</span>"
             )
         else:
@@ -30,7 +30,7 @@ def update_telemetry_hud(hud, state, balance, is_day):
         status_badge = (
             "<span style='background:#7f1d1d;color:#fecaca;padding:3px 8px;"
             "border-radius:4px;font-weight:bold;'>"
-            "[FAULT DETECTED — CLICK RED LINE IN 3D TO REPAIR!]"
+            "[FAULT DETECTED — FLY TO RED LINE + SPACE OR CLICK TO REPAIR]"
             "</span>"
         )
     else:
@@ -41,16 +41,20 @@ def update_telemetry_hud(hud, state, balance, is_day):
             "</span>"
         )
 
-    game_bar = ""
-    if state["game_active"] or state["game_over"]:
-        game_bar = (
-            f"<span style='color:#38bdf8;font-weight:bold;'>Score: {int(state['score'])}</span>"
-            " &nbsp;|&nbsp; "
-            f"<span style='color:#f472b6;font-weight:bold;'>Stability: {state['stability']:.0f}%</span>"
-            " &nbsp;|&nbsp; "
-            f"<span style='color:#fde047;font-weight:bold;'>Time Left: {state['time_left']:.1f}s</span>"
-            "<br>"
-        )
+    game_bar = (
+        f"<span style='color:#38bdf8;font-weight:bold;'>Score: {int(state['score'])}</span>"
+        " &nbsp;|&nbsp; "
+        f"<span style='color:#facc15;font-weight:bold;'>Orbs: {state['coins_collected']}</span>"
+        " &nbsp;|&nbsp; "
+        f"<span style='color:#4ade80;font-weight:bold;'>Drone HP: {state['drone_hp']:.0f}%</span>"
+        " &nbsp;|&nbsp; "
+        f"<span style='color:#22d3ee;font-weight:bold;'>Turbo Energy: {state['drone_energy']:.0f}%</span>"
+        " &nbsp;|&nbsp; "
+        f"<span style='color:#f472b6;font-weight:bold;'>Grid Stability: {state['stability']:.0f}%</span>"
+        " &nbsp;|&nbsp; "
+        f"<span style='color:#fde047;font-weight:bold;'>Time: {state['time_left']:.1f}s</span>"
+        "<br>"
+    )
 
     day_str = "DAYLIGHT" if is_day else "NIGHT"
     hud.text = (
