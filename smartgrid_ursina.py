@@ -94,9 +94,9 @@ leg_r = Entity(parent=player, model="cube", position=(0.18, 0.4, 0), scale=(0.25
 hud_text = Text(text="", position=(-0.86, 0.46), scale=1.05, color=color.white)
 prompt_text = Text(text="PRESS [E] TO REPAIR FAULT (+200)", position=(-0.25, -0.35), scale=1.3, color=color.yellow, enabled=False)
 help_text = Text(
-    text="WASD/Arrows: Move | Shift: Sprint | Space: Jump | E: Repair | G: Start 60s Shift | T: Auto Day/Night",
+    text="WASD/Arrows: Move | Shift: Sprint | Space: Jump | E: Repair | Scroll/+/-: Zoom | G: Start 60s | T: Day/Night",
     position=(-0.86, -0.46),
-    scale=0.85,
+    scale=0.82,
     color=color.light_gray,
 )
 
@@ -110,6 +110,7 @@ state = {
     "next_fault": 3.0,
     "time_of_day": 12.0,
     "auto_cycle": True,
+    "cam_zoom": 1.0,
     "vy": 0.0,
     "on_ground": True,
     "walk_phase": 0.0,
@@ -135,6 +136,10 @@ def input(key):
         start_shift()
     elif key == "t":
         state["auto_cycle"] = not state["auto_cycle"]
+    elif key in ("scroll up", "=", "+"):
+        state["cam_zoom"] = max(0.45, state["cam_zoom"] - 0.12)
+    elif key in ("scroll down", "-"):
+        state["cam_zoom"] = min(2.5, state["cam_zoom"] + 0.12)
     elif key == "space" and state["on_ground"]:
         state["vy"] = 8.0
         state["on_ground"] = False
@@ -223,8 +228,8 @@ def update():
             state["game_active"] = False
             state["game_over"] = True
 
-    # Third-Person Camera
-    camera.position = player.position + Vec3(0, 6.5, -11.5)
+    # Third-Person Camera with Zoom
+    camera.position = player.position + Vec3(0, 6.5, -11.5) * state["cam_zoom"]
     camera.look_at(player.position + Vec3(0, 1.5, 0))
 
     status = "GAME OVER" if state["game_over"] else ("ACTIVE SHIFT" if state["game_active"] else "PRESS [G] TO START")
