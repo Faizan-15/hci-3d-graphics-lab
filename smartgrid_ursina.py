@@ -284,8 +284,8 @@ def update():
         camera.position = player.position + Vec3(0, 6.5, -11.5) * z
         camera.look_at(player.position + Vec3(0, 1.5, 0))
     elif state["cam_mode"] == "2":
-        camera.position = Vec3(0, 9, 36) * z
-        camera.look_at(Vec3(0, 8, -10))
+        camera.position = Vec3(0, 14, -68) * z
+        camera.look_at(Vec3(0, 10, 0), up=Vec3(0, 1, 0))
     elif state["cam_mode"] == "3":
         camera.position = Vec3(0, 6, -34) * z
         camera.look_at(Vec3(0, 3, 0))
