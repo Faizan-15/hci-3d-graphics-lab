@@ -8,6 +8,7 @@ from ursina import (
     Text,
     Ursina,
     Vec3,
+    camera,
     color,
     held_keys,
     time,
@@ -56,7 +57,7 @@ for x in (-16, -11):
 
 turbines = []
 for x in (-16, -11):
-    Entity(model="cylinder", position=(x, 0, -10), scale=(0.4, 6, 0.4), color=color.light_gray)
+    Entity(model="cube", position=(x, 3, -10), scale=(0.4, 6, 0.4), color=color.light_gray)
     rotor = Entity(position=(x, 6, -9.6))
     for i in range(3):
         ang = i * 120
@@ -221,8 +222,8 @@ def update():
             state["game_over"] = True
 
     # Third-Person Camera
-    app.camera.position = player.position + Vec3(0, 6.5, -11.5)
-    app.camera.look_at(player.position + Vec3(0, 1.5, 0))
+    camera.position = player.position + Vec3(0, 6.5, -11.5)
+    camera.look_at(player.position + Vec3(0, 1.5, 0))
 
     status = "GAME OVER" if state["game_over"] else ("ACTIVE SHIFT" if state["game_active"] else "PRESS [G] TO START")
     hud_text.text = (
