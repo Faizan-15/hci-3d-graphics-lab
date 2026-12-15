@@ -114,7 +114,7 @@ leg_r = Entity(parent=player, model="cube", position=(0.18, 0.4, 0), scale=(0.25
 hud_text = Text(text="", position=(-0.86, 0.46), scale=1.05, color=color.white)
 prompt_text = Text(text="PRESS [E] TO REPAIR FAULT (+200)", position=(-0.25, -0.35), scale=1.3, color=color.yellow, enabled=False)
 help_text = Text(
-    text="WASD: Move | Shift: Sprint | Space: Jump | E: Repair | 1-5: Views | Scroll/+/-: Zoom | [/]: Load | G: Start | T: Day/Night",
+    text="WASD: Move | Shift: Sprint | Space: Jump | E: Repair | 1-4: Views | Scroll/+/-: Zoom | [/]: Load | G: Start | T: Day/Night",
     position=(-0.88, -0.46),
     scale=0.76,
     color=color.light_gray,
@@ -160,7 +160,7 @@ def input(key):
         start_shift()
     elif key == "t":
         state["auto_cycle"] = not state["auto_cycle"]
-    elif key in ("1", "2", "3", "4", "5"):
+    elif key in ("1", "2", "3", "4"):
         state["cam_mode"] = key
     elif key == "[":
         state["city_load"] = max(20.0, state["city_load"] - 10.0)
@@ -278,25 +278,22 @@ def update():
     net_kw = total_supply - state["city_load"]
     state["battery_soc"] = max(0.0, min(100.0, state["battery_soc"] + (net_kw / 120.0) * dt * 15.0))
 
-    # Multiple HCI Camera Views (1: Follow, 2: Front, 3: Side, 4: Top Grid, 5: Isometric)
+    # Clean Level Camera Views (1: Follow, 2: Sun & Town, 3: Front, 4: Top Grid)
     z = state["cam_zoom"]
     if state["cam_mode"] == "1":
         camera.position = player.position + Vec3(0, 6.5, -11.5) * z
         camera.look_at(player.position + Vec3(0, 1.5, 0))
     elif state["cam_mode"] == "2":
-        camera.position = Vec3(0, 8, -34) * z
-        camera.look_at(Vec3(0, 2, 0))
+        camera.position = Vec3(0, 9, 36) * z
+        camera.look_at(Vec3(0, 8, -10))
     elif state["cam_mode"] == "3":
-        camera.position = Vec3(-36, 9, 0) * z
-        camera.look_at(Vec3(0, 2, 0))
+        camera.position = Vec3(0, 6, -34) * z
+        camera.look_at(Vec3(0, 3, 0))
     elif state["cam_mode"] == "4":
         camera.position = Vec3(0, 48 * z, 0.1)
         camera.look_at(Vec3(0, 0, 0))
-    elif state["cam_mode"] == "5":
-        camera.position = Vec3(26, 22, -26) * z
-        camera.look_at(Vec3(0, 2, 0))
 
-    view_names = {"1": "Follow", "2": "Front", "3": "Side", "4": "Top Grid", "5": "Isometric"}
+    view_names = {"1": "Follow", "2": "Sun & Town", "3": "Front", "4": "Top Grid"}
     status = "GAME OVER" if state["game_over"] else ("ACTIVE" if state["game_active"] else "PRESS [G] TO START")
     hud_text.text = (
         f"SMARTGRID 3D | {status} | View[{state['cam_mode']}]: {view_names[state['cam_mode']]} | "
