@@ -42,12 +42,35 @@ def build_ui(scene, env, state):
     auto_btn = button(text="Play Day Cycle", bind=toggle_auto_cycle)
     scene.append_to_caption("  ")
 
+    def start_game(_):
+        state["game_active"] = True
+        state["game_over"] = False
+        state["score"] = 0
+        state["stability"] = 100.0
+        state["time_left"] = 60.0
+        state["next_event_in"] = 4.0
+        state["auto_cycle"] = True
+        auto_btn.text = "Pause Day Cycle"
+        state["faults"] = {"solar": False, "wind": False, "city": False}
+        env["lines"]["solar"].color = color.cyan
+        env["lines"]["wind"].color = color.cyan
+        env["lines"]["city"].color = color.green
+        env["substation_led"].color = color.green
+
+    button(text="Start 60s Game", bind=start_game)
+    scene.append_to_caption("  ")
+
     def reset_all(_):
         state["time_of_day"] = 12.0
         state["wind_speed"] = 10.0
         state["city_load"] = 70.0
         state["battery_soc"] = 75.0
         state["auto_cycle"] = False
+        state["game_active"] = False
+        state["game_over"] = False
+        state["score"] = 0
+        state["stability"] = 100.0
+        state["time_left"] = 60.0
         auto_btn.text = "Play Day Cycle"
         state["faults"]["solar"] = False
         state["faults"]["wind"] = False
@@ -109,14 +132,23 @@ def build_ui(scene, env, state):
             return
         lines = env["lines"]
         if picked == lines["solar"]:
-            state["faults"]["solar"] = not state["faults"]["solar"]
-            lines["solar"].color = color.red if state["faults"]["solar"] else color.cyan
+            was_fault = state["faults"]["solar"]
+            state["faults"]["solar"] = not was_fault
+            lines["solar"].color = color.red if not was_fault else color.cyan
+            if state["game_active"] and was_fault:
+                state["score"] += 100
         elif picked == lines["wind"]:
-            state["faults"]["wind"] = not state["faults"]["wind"]
-            lines["wind"].color = color.red if state["faults"]["wind"] else color.cyan
+            was_fault = state["faults"]["wind"]
+            state["faults"]["wind"] = not was_fault
+            lines["wind"].color = color.red if not was_fault else color.cyan
+            if state["game_active"] and was_fault:
+                state["score"] += 100
         elif picked in (lines["city"], env["substation"], env["substation_led"]):
-            state["faults"]["city"] = not state["faults"]["city"]
-            lines["city"].color = color.red if state["faults"]["city"] else color.green
+            was_fault = state["faults"]["city"]
+            state["faults"]["city"] = not was_fault
+            lines["city"].color = color.red if not was_fault else color.green
+            if state["game_active"] and was_fault:
+                state["score"] += 150
 
         any_fault = any(state["faults"].values())
         env["substation_led"].color = color.red if any_fault else color.green

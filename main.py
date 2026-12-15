@@ -1,4 +1,5 @@
-from vpython import rate
+import random
+from vpython import color, rate
 
 from entities import build_entities
 from environment import build_environment, create_scene
@@ -25,6 +26,12 @@ def main():
         "city_load": 70.0,
         "battery_soc": 75.0,
         "auto_cycle": False,
+        "game_active": False,
+        "game_over": False,
+        "score": 0.0,
+        "stability": 100.0,
+        "time_left": 60.0,
+        "next_event_in": 4.0,
         "faults": {"solar": False, "wind": False, "city": False},
     }
 
@@ -57,6 +64,29 @@ def main():
         state["battery_soc"] = balance["battery_soc"]
 
         update_energy_meters(entities, balance)
+
+        # 60-second Grid Commander Gameplay Loop
+        if state["game_active"] and not state["game_over"]:
+            state["time_left"] = max(0.0, state["time_left"] - dt)
+            state["next_event_in"] -= dt
+            if state["next_event_in"] <= 0:
+                target = random.choice(["solar", "wind", "city"])
+                state["faults"][target] = True
+                env["lines"][target].color = color.red
+                env["substation_led"].color = color.red
+                state["next_event_in"] = random.uniform(4.5, 8.0)
+
+            fault_count = sum(state["faults"].values())
+            if fault_count > 0 or balance["net_kw"] < -25.0:
+                state["stability"] = max(0.0, state["stability"] - (4.5 * max(1, fault_count)) * dt)
+            else:
+                state["stability"] = min(100.0, state["stability"] + 1.5 * dt)
+                state["score"] += 10.0 * dt
+
+            if state["stability"] <= 0.0 or state["time_left"] <= 0.0:
+                state["game_active"] = False
+                state["game_over"] = True
+
         update_telemetry_hud(hud, state, balance, is_day)
 
 
