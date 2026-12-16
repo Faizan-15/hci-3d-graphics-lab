@@ -9,6 +9,7 @@ from ursina import (
     Text,
     Ursina,
     Vec3,
+    camera,
     color,
     held_keys,
     time,
