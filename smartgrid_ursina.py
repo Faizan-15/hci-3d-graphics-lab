@@ -2,16 +2,17 @@ import math
 import random
 from ursina import (
     AmbientLight,
+    Button,
     DirectionalLight,
     Entity,
     Sky,
     Text,
     Ursina,
     Vec3,
-    camera,
     color,
     held_keys,
     time,
+    window,
 )
 from ursina.shaders import lit_with_shadows_shader
 
@@ -76,7 +77,7 @@ for x in (-16, -11):
         )
     turbines.append(rotor)
 
-# Main Grid Substation + 3D Power Transmission Lines linking Solar & Wind -> Substation -> City
+# Main Grid Substation & 3D Lines
 substation_pos = Vec3(0, 1.0, 4)
 Entity(model="cube", position=substation_pos, scale=(3.4, 2.0, 2.8), color=color.rgb32(30, 58, 95))
 substation_led = Entity(model="sphere", position=substation_pos + Vec3(0, 1.5, 0), scale=0.7, color=color.green, unlit=True)
@@ -93,7 +94,6 @@ grid_lines = {
     "city": make_grid_line(substation_pos, Vec3(12, 1.0, 4), color.green),
 }
 
-# Faultable Grid Stations
 stations = {
     "solar": {"pos": Vec3(-13.5, 0.8, 10), "fault": False, "ok_color": color.cyan},
     "wind": {"pos": Vec3(-13.5, 0.8, -10), "fault": False, "ok_color": color.cyan},
@@ -103,24 +103,27 @@ for st in stations.values():
     st["box"] = Entity(model="cube", position=st["pos"], scale=(2.2, 1.6, 2.2), color=color.rgb32(51, 65, 85))
     st["beacon"] = Entity(model="sphere", position=st["pos"] + Vec3(0, 1.5, 0), scale=0.8, color=st["ok_color"], unlit=True)
 
-# 3D Engineer Character
+# 3D Player Character
 player = Entity(position=(0, 0, 12))
 torso = Entity(parent=player, model="cube", position=(0, 1.25, 0), scale=(0.7, 0.9, 0.4), color=color.azure)
 head = Entity(parent=player, model="sphere", position=(0, 1.95, 0), scale=0.55, color=color.rgb32(253, 230, 138))
 leg_l = Entity(parent=player, model="cube", position=(-0.18, 0.4, 0), scale=(0.25, 0.8, 0.25), color=color.dark_gray)
 leg_r = Entity(parent=player, model="cube", position=(0.18, 0.4, 0), scale=(0.25, 0.8, 0.25), color=color.dark_gray)
 
-# HUD
-hud_text = Text(text="", position=(-0.86, 0.46), scale=1.05, color=color.white)
+# HUD Elements
+hud_text = Text(text="", position=(-0.88, 0.47), scale=1.05, color=color.white, enabled=False)
 prompt_text = Text(text="PRESS [E] TO REPAIR FAULT (+200)", position=(-0.25, -0.35), scale=1.3, color=color.yellow, enabled=False)
 help_text = Text(
-    text="WASD: Move | Shift: Sprint | Space: Jump | E: Repair | 1-4: Views | Scroll/+/-: Zoom | [/]: Load | G: Start | T: Day/Night",
+    text="WASD: Move | Shift: Sprint | Space: Jump | E: Repair | 1-4: Views | Scroll/+/-: Zoom | P/Esc: Pause",
     position=(-0.88, -0.46),
     scale=0.76,
     color=color.light_gray,
+    enabled=False,
 )
 
 state = {
+    "in_menu": True,
+    "paused": False,
     "game_active": False,
     "game_over": False,
     "score": 0.0,
@@ -140,8 +143,14 @@ state = {
     "walk_phase": 0.0,
 }
 
+# --- MAIN MENU UI ---
+menu_parent = Entity(parent=camera.ui, enabled=True)
+menu_title = Text(parent=menu_parent, text="SMARTGRID 3D", position=(0, 0.28), origin=(0, 0), scale=2.8, color=color.cyan)
+menu_sub = Text(parent=menu_parent, text="Open-World City Microgrid Engineer", position=(0, 0.20), origin=(0, 0), scale=1.2, color=color.light_gray)
 
-def start_shift():
+def start_game_action():
+    state["in_menu"] = False
+    state["paused"] = False
     state["game_active"] = True
     state["game_over"] = False
     state["score"] = 0.0
@@ -153,12 +162,52 @@ def start_shift():
     for st in stations.values():
         st["fault"] = False
         st["beacon"].color = st["ok_color"]
+    menu_parent.enabled = False
+    pause_parent.enabled = False
+    hud_text.enabled = True
+    help_text.enabled = True
 
+def quit_action():
+    application.quit()
+
+btn_start = Button(parent=menu_parent, text="START MISSION", position=(0, 0.02), scale=(0.35, 0.08), color=color.azure, on_click=start_game_action)
+btn_quit = Button(parent=menu_parent, text="QUIT GAME", position=(0, -0.12), scale=(0.35, 0.08), color=color.dark_gray, on_click=quit_action)
+
+# --- PAUSE MENU UI ---
+pause_parent = Entity(parent=camera.ui, enabled=False)
+pause_bg = Entity(parent=pause_parent, model="quad", scale=(2, 2), color=color.rgba(0, 0, 0, 0.65))
+pause_title = Text(parent=pause_parent, text="GAME PAUSED", position=(0, 0.22), origin=(0, 0), scale=2.5, color=color.yellow)
+
+def resume_action():
+    state["paused"] = False
+    pause_parent.enabled = False
+
+def return_menu_action():
+    state["paused"] = False
+    state["in_menu"] = True
+    state["game_active"] = False
+    pause_parent.enabled = False
+    menu_parent.enabled = True
+    hud_text.enabled = False
+    help_text.enabled = False
+    prompt_text.enabled = False
+
+btn_resume = Button(parent=pause_parent, text="RESUME", position=(0, 0.05), scale=(0.32, 0.075), color=color.azure, on_click=resume_action)
+btn_menu = Button(parent=pause_parent, text="MAIN MENU", position=(0, -0.07), scale=(0.32, 0.075), color=color.dark_gray, on_click=return_menu_action)
+
+def toggle_pause():
+    if not state["in_menu"]:
+        state["paused"] = not state["paused"]
+        pause_parent.enabled = state["paused"]
 
 def input(key):
-    if key == "g":
-        start_shift()
-    elif key == "t":
+    if key in ("escape", "p"):
+        toggle_pause()
+    
+    if state["in_menu"] or state["paused"]:
+        return
+
+    if key == "t":
         state["auto_cycle"] = not state["auto_cycle"]
     elif key in ("1", "2", "3", "4"):
         state["cam_mode"] = key
@@ -184,8 +233,10 @@ def input(key):
         if not any(s["fault"] for s in stations.values()):
             substation_led.color = color.green
 
-
 def update():
+    if state["in_menu"] or state["paused"]:
+        return
+
     dt = time.dt
 
     # Sun Orbit & Dynamic Lighting
@@ -209,7 +260,6 @@ def update():
         if is_day:
             dx = sun_x - panel.x
             dy = max(0.1, sun_y - panel.y)
-            # True 2D angular tracking toward Sun position
             angle_rad = math.atan2(dx, dy)
             panel.rotation_z = math.degrees(angle_rad)
         else:
@@ -281,7 +331,7 @@ def update():
     net_kw = total_supply - state["city_load"]
     state["battery_soc"] = max(0.0, min(100.0, state["battery_soc"] + (net_kw / 120.0) * dt * 15.0))
 
-    # Clean Level Camera Views (1: Follow, 2: Sun & Town, 3: Front, 4: Top Grid)
+    # Camera Views
     z = state["cam_zoom"]
     if state["cam_mode"] == "1":
         camera.position = player.position + Vec3(0, 6.5, -11.5) * z
@@ -297,13 +347,12 @@ def update():
         camera.look_at(Vec3(0, 0, 0))
 
     view_names = {"1": "Follow", "2": "Sun & Town", "3": "Front", "4": "Top Grid"}
-    status = "GAME OVER" if state["game_over"] else ("ACTIVE" if state["game_active"] else "PRESS [G] TO START")
+    status = "GAME OVER" if state["game_over"] else "ACTIVE SHIFT"
     hud_text.text = (
         f"SMARTGRID 3D | {status} | View[{state['cam_mode']}]: {view_names[state['cam_mode']]} | "
         f"Score: {int(state['score'])} | Stab: {state['stability']:.0f}% | Time: {state['time_left']:.1f}s\n"
         f"Solar: {solar_kw:.0f}kW + Wind: {wind_kw:.0f}kW = {total_supply:.0f}kW | "
         f"City Load: {state['city_load']:.0f}kW | Battery: {state['battery_soc']:.0f}% | Sun: {state['time_of_day']:04.1f}h"
     )
-
 
 app.run()
