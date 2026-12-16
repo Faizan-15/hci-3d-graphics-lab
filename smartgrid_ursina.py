@@ -207,8 +207,11 @@ def update():
 
     for panel in solar_panels:
         if is_day:
-            tilt = math.degrees(math.atan2(sun_x - panel.x, max(0.5, sun_y - panel.y)))
-            panel.rotation_z = max(-65.0, min(65.0, -tilt))
+            dx = sun_x - panel.x
+            dy = max(0.1, sun_y - panel.y)
+            # True 2D angular tracking toward Sun position
+            angle_rad = math.atan2(dx, dy)
+            panel.rotation_z = math.degrees(angle_rad)
         else:
             panel.rotation_z = 0.0
 
