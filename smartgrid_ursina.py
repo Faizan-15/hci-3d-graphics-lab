@@ -14,11 +14,16 @@ from ursina import (
     held_keys,
     time,
     window,
+    application,
 )
 from ursina.shaders import lit_with_shadows_shader
 
 app = Ursina(title="SmartGrid 3D — Open-World City Engineer (Ursina/Panda3D)", borderless=False)
 Entity.default_shader = lit_with_shadows_shader
+
+# Configure Ursina window & background
+window.color = color.rgb32(10, 15, 30)
+window.fps_counter.enabled = True
 
 # Sky & Lighting (Dynamic Sun + Real-Time Shadows)
 sky = Sky(color=color.rgb32(12, 18, 36), unlit=True)
@@ -26,7 +31,7 @@ sun_light = DirectionalLight(shadows=True, color=color.white)
 sun_light.look_at(Vec3(1, -1, 1))
 ambient = AmbientLight(color=color.rgba32(70, 95, 140, 120))
 
-sun_sphere = Entity(model="sphere", scale=3.0, color=color.yellow, unlit=True)
+sun_sphere = Entity(model="sphere", scale=3.5, color=color.yellow, unlit=True)
 
 # Ground & Roads
 ground = Entity(model="cube", scale=(90, 0.5, 90), position=(0, -0.25, 0), color=color.rgb32(15, 23, 42), collider="box")
@@ -142,12 +147,22 @@ state = {
     "vy": 0.0,
     "on_ground": True,
     "walk_phase": 0.0,
+    "menu_cam_angle": 0.0,
 }
 
-# --- MAIN MENU UI ---
+# --- STYLED MAIN MENU (Cinematic Title Backdrop) ---
 menu_parent = Entity(parent=camera.ui, enabled=True)
+menu_card = Entity(parent=menu_parent, model="quad", scale=(0.75, 0.65), position=(0, 0.05), color=color.rgba(10, 18, 38, 220))
 menu_title = Text(parent=menu_parent, text="SMARTGRID 3D", position=(0, 0.28), origin=(0, 0), scale=2.8, color=color.cyan)
 menu_sub = Text(parent=menu_parent, text="Open-World City Microgrid Engineer", position=(0, 0.20), origin=(0, 0), scale=1.2, color=color.light_gray)
+menu_desc = Text(
+    parent=menu_parent,
+    text="Welcome Engineer! Monitor solar & wind power generation,\ninspect the high-voltage transmission grid, and respond\nto emergency fault alerts across the metropolitan sector.",
+    position=(0, 0.10),
+    origin=(0, 0),
+    scale=0.9,
+    color=color.white,
+)
 
 def start_game_action():
     state["in_menu"] = False
@@ -171,13 +186,14 @@ def start_game_action():
 def quit_action():
     application.quit()
 
-btn_start = Button(parent=menu_parent, text="START MISSION", position=(0, 0.02), scale=(0.35, 0.08), color=color.azure, on_click=start_game_action)
-btn_quit = Button(parent=menu_parent, text="QUIT GAME", position=(0, -0.12), scale=(0.35, 0.08), color=color.dark_gray, on_click=quit_action)
+btn_start = Button(parent=menu_parent, text="START MISSION", position=(0, -0.06), scale=(0.36, 0.075), color=color.azure, on_click=start_game_action)
+btn_quit = Button(parent=menu_parent, text="QUIT TO DESKTOP", position=(0, -0.16), scale=(0.36, 0.075), color=color.dark_gray, on_click=quit_action)
 
 # --- PAUSE MENU UI ---
 pause_parent = Entity(parent=camera.ui, enabled=False)
-pause_bg = Entity(parent=pause_parent, model="quad", scale=(2, 2), color=color.rgba(0, 0, 0, 0.65))
-pause_title = Text(parent=pause_parent, text="GAME PAUSED", position=(0, 0.22), origin=(0, 0), scale=2.5, color=color.yellow)
+pause_bg = Entity(parent=pause_parent, model="quad", scale=(2, 2), color=color.rgba(0, 0, 0, 180))
+pause_card = Entity(parent=pause_parent, model="quad", scale=(0.55, 0.45), position=(0, 0.04), color=color.rgba(15, 23, 42, 230))
+pause_title = Text(parent=pause_parent, text="MISSION PAUSED", position=(0, 0.18), origin=(0, 0), scale=2.3, color=color.yellow)
 
 def resume_action():
     state["paused"] = False
@@ -193,8 +209,8 @@ def return_menu_action():
     help_text.enabled = False
     prompt_text.enabled = False
 
-btn_resume = Button(parent=pause_parent, text="RESUME", position=(0, 0.05), scale=(0.32, 0.075), color=color.azure, on_click=resume_action)
-btn_menu = Button(parent=pause_parent, text="MAIN MENU", position=(0, -0.07), scale=(0.32, 0.075), color=color.dark_gray, on_click=return_menu_action)
+btn_resume = Button(parent=pause_parent, text="RESUME MISSION", position=(0, 0.04), scale=(0.32, 0.07), color=color.azure, on_click=resume_action)
+btn_menu = Button(parent=pause_parent, text="RETURN TO MENU", position=(0, -0.06), scale=(0.32, 0.07), color=color.dark_gray, on_click=return_menu_action)
 
 def toggle_pause():
     if not state["in_menu"]:
@@ -235,10 +251,22 @@ def input(key):
             substation_led.color = color.green
 
 def update():
-    if state["in_menu"] or state["paused"]:
+    dt = time.dt
+
+    # When in Main Menu: provide smooth slow 360-degree cinematic camera pan around the city!
+    if state["in_menu"]:
+        state["menu_cam_angle"] += dt * 0.25
+        cam_x = 45.0 * math.cos(state["menu_cam_angle"])
+        cam_z = 45.0 * math.sin(state["menu_cam_angle"])
+        camera.position = Vec3(cam_x, 18.0, cam_z)
+        camera.look_at(Vec3(0, 3.0, 0))
+        # Keep turbines gently rotating in menu
+        for r in turbines:
+            r.rotation_z += 60 * dt
         return
 
-    dt = time.dt
+    if state["paused"]:
+        return
 
     # Sun Orbit & Dynamic Lighting
     if state["auto_cycle"]:
@@ -257,6 +285,7 @@ def update():
     for w in windows:
         w.color = color.gray if is_day else color.yellow
 
+    # Accurate 3D Vector Rotation of Solar Panels towards Sun
     for panel in solar_panels:
         if is_day:
             dx = sun_x - panel.x
