@@ -5,6 +5,7 @@ from ursina import (
     Button,
     DirectionalLight,
     Entity,
+    PointLight,
     Sky,
     Text,
     Ursina,
@@ -35,6 +36,11 @@ window.center_on_screen()
 sky = Sky(color=color.rgb32(82, 145, 198), unlit=True)
 sun_light = DirectionalLight(shadows=True, color=color.rgb32(255, 244, 220))
 sun_light.look_at(Vec3(1, -1, 1))
+# A separate warm directional source approximates the combined streetlight spill
+# and provides real shadow maps after the Sun has gone below the town plane.
+night_shadow_light = DirectionalLight(shadows=True, color=color.rgb32(255, 177, 102), enabled=False)
+night_shadow_light.position = Vec3(18, 12, -14)
+night_shadow_light.look_at(Vec3(0, 0, 0))
 ambient = AmbientLight(color=color.rgba32(98, 110, 125, 255))
 sun_sphere = Entity(model="sphere", scale=3.5, color=color.rgb32(255, 230, 145), unlit=True)
 
@@ -114,11 +120,16 @@ for tx, tz in [(-29, -17), (-29, 1), (-29, 19), (-29, 37), (28, -24), (27, -5), 
     trees.append(canopy)
 
 street_lamps = []
+street_light_sources = []
 def make_street_lamp(x, z, arm_x=0.7):
     Entity(model="cube", position=(x, 2.9, z), scale=(0.17, 5.8, 0.17), color=color.rgb32(65, 70, 74))
     Entity(model="cube", position=(x + arm_x * 0.45, 5.65, z), scale=(0.95, 0.14, 0.14), color=color.rgb32(65, 70, 74))
     bulb = Entity(model="sphere", position=(x + arm_x, 5.52, z), scale=0.32, color=color.rgb32(168, 177, 180), unlit=True)
+    # PointLight supplies local warm spill around each lamp; the dedicated
+    # night shadow light above supplies stable shadow maps for the whole town.
+    street_light = PointLight(position=(x + arm_x, 5.35, z), color=color.rgb32(255, 193, 115))
     street_lamps.append(bulb)
+    street_light_sources.append(street_light)
 for lx in (-36, -24, -12, 12, 24, 36):
     make_street_lamp(lx, -0.05, 1)
     make_street_lamp(lx, 8.05, -1)
@@ -410,8 +421,13 @@ def update():
     sun_y = 34.0 * math.sin(theta)
     sun_sphere.position = Vec3(sun_x, sun_y, -10)
     sun_sphere.enabled = sun_y > -3.0
-    sun_light.position = Vec3(sun_x, max(5.0, sun_y), -10)
+    # Keep the Sun physically below the flat town plane at night. Its light is
+    # disabled there so it cannot illuminate rooftops or cast daytime shadows.
+    sun_light.position = Vec3(sun_x, sun_y, -10)
     sun_light.look_at(Vec3(0, 0, 0))
+    sun_is_up = sun_y > 0.0
+    sun_light.enabled = sun_y > -2.0
+    night_shadow_light.enabled = not sun_is_up
 
     day_factor = max(0.0, min(1.0, sun_y / 34.0))
     # Blend through a warm dusk palette instead of snapping between day and night.
@@ -425,10 +441,22 @@ def update():
     window_color = color.rgb32(255, 214, 124) if not is_day else color.rgb32(87, 139, 158)
     for w in windows:
         w.color = window_color
+    lamp_on = night_factor > 0.08
+    lamp_color = color.rgb32(255, 201, 103) if lamp_on else color.rgb32(168, 177, 180)
+    ambient.color = color.rgba32(
+        int(48 + 50 * day_factor),
+        int(58 + 52 * day_factor),
+        int(75 + 50 * day_factor),
+        255,
+    )
     for lamp in street_lamps:
-        lamp.color = color.rgb32(255, 201, 103) if night_factor > 0.15 else color.rgb32(168, 177, 180)
+        lamp.color = lamp_color
+    for source in street_light_sources:
+        source.enabled = lamp_on
     for tree in trees:
         tree.color = color.rgb32(36, 73, 54) if night_factor > 0.15 else color.rgb32(49, 105, 69)
+    # At full night the warm streetlight rig is the active shadow source.
+    night_shadow_light.color = color.rgb32(255, 177, 102) if lamp_on else color.rgba32(0, 0, 0, 0)
 
     # True 3D Vector Tracking of Solar Panels towards Sun
     for pivot in solar_panels:
@@ -542,5 +570,8 @@ def update():
         f"Solar: {solar_kw:.0f}kW + Wind: {wind_kw:.0f}kW ({state['wind_speed']:.0f}m/s) = {total_supply:.0f}kW | "
         f"City Load: {state['city_load']:.0f}kW | Battery: {state['battery_soc']:.0f}% | Sun: {state['time_of_day']:04.1f}h"
     )
+
+# Recalculate the night shadow camera after the complete town has been built.
+night_shadow_light.update_bounds()
 
 app.run()
