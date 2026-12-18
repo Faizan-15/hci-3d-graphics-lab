@@ -233,7 +233,7 @@ arm_r = Entity(parent=player, model="cube", position=(0.49, 1.23, 0), scale=(0.2
 
 # HUD Elements: dark backing keeps concise telemetry legible over the 3D scene.
 hud_background = Entity(parent=camera.ui, model="quad", position=(-0.22, 0.53, 0.1), scale=(1.52, 0.88), color=color.rgba32(5, 12, 24, 225), enabled=False)
-hud_text = Text(text="", position=(-0.93, 0.88), scale=0.80, color=color.white, enabled=False)
+hud_text = Text(text="", position=(-0.93, 0.88), scale=0.92, color=color.white, enabled=False)
 prompt_text = Text(text="PRESS [E] TO REPAIR FAULT (+200)", position=(-0.25, -0.35), scale=1.3, color=color.yellow, enabled=False)
 help_background = Entity(parent=camera.ui, model="quad", position=(0, -0.76, 0.1), scale=(1.86, 0.43), color=color.rgba32(5, 12, 24, 220), enabled=False)
 help_text = Text(
