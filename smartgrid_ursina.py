@@ -422,20 +422,18 @@ def update():
         camera.look_at(player.position + Vec3(0, 1.5, 0))
         camera.rotation_z = 0
     elif state["cam_mode"] == "2":
+        # Fixed showcase camera: explicit Euler rotation prevents Panda3D look_at roll.
         target_pos = Vec3(0, 14, -68) * z
         camera.position = lerp(camera.position, target_pos, smooth)
-        camera.look_at(Vec3(0, 10, 0))
-        camera.rotation_z = 0
+        camera.rotation = Vec3(7, 0, 0)
     elif state["cam_mode"] == "3":
         target_pos = Vec3(0, 6, -34) * z
         camera.position = lerp(camera.position, target_pos, smooth)
-        camera.look_at(Vec3(0, 3, 0))
-        camera.rotation_z = 0
+        camera.rotation = Vec3(5, 0, 0)
     elif state["cam_mode"] == "4":
         target_pos = Vec3(0, 48 * z, -0.1)
         camera.position = lerp(camera.position, target_pos, smooth)
-        camera.look_at(Vec3(0, 0, 0))
-        camera.rotation_z = 0
+        camera.rotation = Vec3(90, 0, 0)
 
     view_names = {"1": "Follow", "2": "Sun & Town", "3": "Front", "4": "Top Grid"}
     if state["game_over"]:
