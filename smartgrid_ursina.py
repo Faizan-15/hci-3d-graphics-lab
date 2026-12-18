@@ -9,21 +9,27 @@ from ursina import (
     Text,
     Ursina,
     Vec3,
+    application,
     camera,
     color,
     held_keys,
+    lerp,
     time,
     window,
-    application,
 )
 from ursina.shaders import lit_with_shadows_shader
 
-app = Ursina(title="SmartGrid 3D — Open-World City Engineer (Ursina/Panda3D)", borderless=False)
+app = Ursina(
+    title="SmartGrid 3D — Open-World City Engineer (Ursina/Panda3D)",
+    borderless=False,
+    size=(1280, 720),
+)
 Entity.default_shader = lit_with_shadows_shader
 
 # Configure Ursina window & background
 window.color = color.rgb32(10, 15, 30)
 window.fps_counter.enabled = True
+window.center_on_screen()
 
 # Sky & Lighting (Dynamic Sun + Real-Time Shadows)
 sky = Sky(color=color.rgb32(12, 18, 36), unlit=True)
@@ -289,9 +295,9 @@ def update():
     for panel in solar_panels:
         if is_day:
             dx = sun_x - panel.x
-            dy = max(0.1, sun_y - panel.y)
+            dy = max(0.5, sun_y - panel.y)
             angle_rad = math.atan2(dx, dy)
-            panel.rotation_z = math.degrees(angle_rad)
+            panel.rotation_z = max(-65.0, min(65.0, -math.degrees(angle_rad)))
         else:
             panel.rotation_z = 0.0
 
@@ -361,19 +367,24 @@ def update():
     net_kw = total_supply - state["city_load"]
     state["battery_soc"] = max(0.0, min(100.0, state["battery_soc"] + (net_kw / 120.0) * dt * 15.0))
 
-    # Camera Views
+    # Smooth Responsive Camera Views (upright world orientation)
     z = state["cam_zoom"]
+    smooth = min(1.0, dt * 8.0)
     if state["cam_mode"] == "1":
-        camera.position = player.position + Vec3(0, 6.5, -11.5) * z
+        target_pos = player.position + Vec3(0, 6.5, -11.5) * z
+        camera.position = lerp(camera.position, target_pos, smooth)
         camera.look_at(player.position + Vec3(0, 1.5, 0))
     elif state["cam_mode"] == "2":
-        camera.position = Vec3(0, 14, -68) * z
+        target_pos = Vec3(0, 14, -68) * z
+        camera.position = lerp(camera.position, target_pos, smooth)
         camera.look_at(Vec3(0, 10, 0))
     elif state["cam_mode"] == "3":
-        camera.position = Vec3(0, 6, -34) * z
+        target_pos = Vec3(0, 6, -34) * z
+        camera.position = lerp(camera.position, target_pos, smooth)
         camera.look_at(Vec3(0, 3, 0))
     elif state["cam_mode"] == "4":
-        camera.position = Vec3(0, 48 * z, 0.1)
+        target_pos = Vec3(0, 48 * z, -0.1)
+        camera.position = lerp(camera.position, target_pos, smooth)
         camera.look_at(Vec3(0, 0, 0))
 
     view_names = {"1": "Follow", "2": "Sun & Town", "3": "Front", "4": "Top Grid"}
