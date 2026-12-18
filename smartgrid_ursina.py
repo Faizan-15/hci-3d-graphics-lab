@@ -70,8 +70,9 @@ for x, y, z, w, h, d in b_specs:
 solar_panels = []
 for x in (-16, -11):
     Entity(model="cube", position=(x, 0.7, 10), scale=(0.25, 1.4, 0.25), color=color.gray)
-    panel = Entity(model="cube", position=(x, 1.45, 10), scale=(3.2, 0.15, 2.2), color=color.rgb32(29, 78, 216))
-    solar_panels.append(panel)
+    pivot = Entity(position=(x, 1.45, 10))
+    Entity(parent=pivot, model="cube", scale=(3.2, 2.2, 0.15), color=color.rgb32(29, 78, 216))
+    solar_panels.append(pivot)
 
 turbines = []
 for x in (-16, -11):
@@ -311,15 +312,12 @@ def update():
     for w in windows:
         w.color = color.gray if is_day else color.yellow
 
-    # Accurate 3D Vector Rotation of Solar Panels towards Sun
-    for panel in solar_panels:
+    # True 3D Vector Tracking of Solar Panels towards Sun
+    for pivot in solar_panels:
         if is_day:
-            dx = sun_x - panel.x
-            dy = max(0.5, sun_y - panel.y)
-            angle_rad = math.atan2(dx, dy)
-            panel.rotation_z = max(-65.0, min(65.0, -math.degrees(angle_rad)))
+            pivot.look_at(sun_sphere)
         else:
-            panel.rotation_z = 0.0
+            pivot.rotation = Vec3(-90, 0, 0)
 
     for r in turbines:
         r.rotation_z += 120 * dt
