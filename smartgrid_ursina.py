@@ -181,11 +181,17 @@ def start_game_action():
     state["time_left"] = 60.0
     state["next_fault"] = 2.5
     player.position = Vec3(0, 0, 12)
-    for st in stations.values():
+    for name, st in stations.items():
         st["fault"] = False
         st["beacon"].color = st["ok_color"]
+        grid_lines[name].color = st["ok_color"]
+    substation_led.color = color.green
+    camera.position = player.position + Vec3(0, 6.5, -11.5)
+    camera.look_at(player.position + Vec3(0, 1.5, 0))
+    camera.rotation_z = 0
     menu_parent.enabled = False
     pause_parent.enabled = False
+    gameover_parent.enabled = False
     hud_text.enabled = True
     help_text.enabled = True
 
@@ -210,6 +216,7 @@ def return_menu_action():
     state["in_menu"] = True
     state["game_active"] = False
     pause_parent.enabled = False
+    gameover_parent.enabled = False
     menu_parent.enabled = True
     hud_text.enabled = False
     help_text.enabled = False
@@ -217,6 +224,15 @@ def return_menu_action():
 
 btn_resume = Button(parent=pause_parent, text="RESUME MISSION", position=(0, 0.04, -0.05), scale=(0.34, 0.07), color=color.azure, highlight_color=color.cyan, text_color=color.white, on_click=resume_action)
 btn_menu = Button(parent=pause_parent, text="RETURN TO MENU", position=(0, -0.06, -0.05), scale=(0.34, 0.07), color=color.rgb32(51, 65, 85), highlight_color=color.rgb32(71, 85, 105), text_color=color.white, on_click=return_menu_action)
+
+# --- GAME OVER / MISSION COMPLETE UI ---
+gameover_parent = Entity(parent=camera.ui, enabled=False)
+gameover_bg = Entity(parent=gameover_parent, model="quad", scale=(2.5, 2.5), position=(0, 0, 0.2), color=color.rgba32(0, 0, 0, 190))
+gameover_card = Entity(parent=gameover_parent, model="quad", scale=(0.62, 0.50), position=(0, 0.04, 0.1), color=color.rgba32(15, 23, 42, 240))
+gameover_title = Text(parent=gameover_parent, text="SHIFT COMPLETE", position=(0, 0.20, -0.05), origin=(0, 0), scale=2.2, color=color.cyan)
+gameover_stats = Text(parent=gameover_parent, text="", position=(0, 0.10, -0.05), origin=(0, 0), scale=1.05, color=color.white)
+btn_retry = Button(parent=gameover_parent, text="PLAY AGAIN", position=(0, -0.02, -0.05), scale=(0.34, 0.07), color=color.azure, highlight_color=color.cyan, text_color=color.white, on_click=start_game_action)
+btn_go_menu = Button(parent=gameover_parent, text="MAIN MENU", position=(0, -0.12, -0.05), scale=(0.34, 0.07), color=color.rgb32(51, 65, 85), highlight_color=color.rgb32(71, 85, 105), text_color=color.white, on_click=return_menu_action)
 
 def toggle_pause():
     if not state["in_menu"]:
@@ -269,12 +285,13 @@ def update():
         cam_z = 45.0 * math.sin(state["menu_cam_angle"])
         camera.position = Vec3(cam_x, 18.0, cam_z)
         camera.look_at(Vec3(0, 3.0, 0))
+        camera.rotation_z = 0
         # Keep turbines gently rotating in menu
         for r in turbines:
             r.rotation_z += 60 * dt
         return
 
-    if state["paused"]:
+    if state["paused"] or state["game_over"]:
         return
 
     # Sun Orbit & Dynamic Lighting
@@ -362,6 +379,11 @@ def update():
         if state["stability"] <= 0 or state["time_left"] <= 0:
             state["game_active"] = False
             state["game_over"] = True
+            gameover_title.text = "CITY BLACKOUT!" if state["stability"] <= 0 else "SHIFT COMPLETE!"
+            gameover_title.color = color.red if state["stability"] <= 0 else color.cyan
+            gameover_stats.text = f"Score: {int(state['score'])}  |  Repairs: {state['repairs']}  |  Stability: {state['stability']:.0f}%"
+            gameover_parent.enabled = True
+            prompt_text.enabled = False
 
     # Electricity Supply, Load & Battery Management
     solar_kw = 0.0 if (stations["solar"]["fault"] or not is_day) else 95.0 * day_factor
@@ -370,25 +392,29 @@ def update():
     net_kw = total_supply - state["city_load"]
     state["battery_soc"] = max(0.0, min(100.0, state["battery_soc"] + (net_kw / 120.0) * dt * 15.0))
 
-    # Smooth Responsive Camera Views (upright world orientation)
+    # Smooth Responsive Camera Views (upright world orientation, zero roll)
     z = state["cam_zoom"]
     smooth = min(1.0, dt * 8.0)
     if state["cam_mode"] == "1":
         target_pos = player.position + Vec3(0, 6.5, -11.5) * z
         camera.position = lerp(camera.position, target_pos, smooth)
         camera.look_at(player.position + Vec3(0, 1.5, 0))
+        camera.rotation_z = 0
     elif state["cam_mode"] == "2":
         target_pos = Vec3(0, 14, -68) * z
         camera.position = lerp(camera.position, target_pos, smooth)
         camera.look_at(Vec3(0, 10, 0))
+        camera.rotation_z = 0
     elif state["cam_mode"] == "3":
         target_pos = Vec3(0, 6, -34) * z
         camera.position = lerp(camera.position, target_pos, smooth)
         camera.look_at(Vec3(0, 3, 0))
+        camera.rotation_z = 0
     elif state["cam_mode"] == "4":
         target_pos = Vec3(0, 48 * z, -0.1)
         camera.position = lerp(camera.position, target_pos, smooth)
         camera.look_at(Vec3(0, 0, 0))
+        camera.rotation_z = 0
 
     view_names = {"1": "Follow", "2": "Sun & Town", "3": "Front", "4": "Top Grid"}
     status = "GAME OVER" if state["game_over"] else "ACTIVE SHIFT"
