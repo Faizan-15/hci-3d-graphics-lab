@@ -127,9 +127,9 @@ leg_r = Entity(parent=player, model="cube", position=(0.18, 0.4, 0), scale=(0.25
 hud_text = Text(text="", position=(-0.88, 0.47), scale=1.05, color=color.white, enabled=False)
 prompt_text = Text(text="PRESS [E] TO REPAIR FAULT (+200)", position=(-0.25, -0.35), scale=1.3, color=color.yellow, enabled=False)
 help_text = Text(
-    text="WASD: Move | Shift: Sprint | Space: Jump | E: Repair | 1-4: Views | Scroll/+/-: Zoom | P/Esc: Pause",
+    text="WASD: Move | Shift: Sprint | Space: Jump | E: Repair | 1-4: Views | Scroll/+/-: Zoom | [/]: Load | U/J: Wind | O/L: Sun | P: Pause",
     position=(-0.88, -0.46),
-    scale=0.76,
+    scale=0.68,
     color=color.light_gray,
     enabled=False,
 )
@@ -171,10 +171,10 @@ menu_desc = Text(
     color=color.white,
 )
 
-def start_game_action():
+def launch_mode(arcade=True):
     state["in_menu"] = False
     state["paused"] = False
-    state["game_active"] = True
+    state["game_active"] = arcade
     state["game_over"] = False
     state["score"] = 0.0
     state["repairs"] = 0
@@ -196,11 +196,18 @@ def start_game_action():
     hud_text.enabled = True
     help_text.enabled = True
 
+def start_game_action():
+    launch_mode(arcade=True)
+
+def start_explore_action():
+    launch_mode(arcade=False)
+
 def quit_action():
     application.quit()
 
-btn_start = Button(parent=menu_parent, text="START MISSION", position=(0, -0.06, -0.05), scale=(0.36, 0.075), color=color.azure, highlight_color=color.cyan, text_color=color.white, on_click=start_game_action)
-btn_quit = Button(parent=menu_parent, text="QUIT TO DESKTOP", position=(0, -0.16, -0.05), scale=(0.36, 0.075), color=color.rgb32(51, 65, 85), highlight_color=color.rgb32(71, 85, 105), text_color=color.white, on_click=quit_action)
+btn_start = Button(parent=menu_parent, text="START MISSION (60s)", position=(0, -0.04, -0.05), scale=(0.38, 0.07), color=color.azure, highlight_color=color.cyan, text_color=color.white, on_click=start_game_action)
+btn_explore = Button(parent=menu_parent, text="FREE EXPLORE / DEMO", position=(0, -0.13, -0.05), scale=(0.38, 0.07), color=color.rgb32(16, 185, 129), highlight_color=color.rgb32(52, 211, 153), text_color=color.white, on_click=start_explore_action)
+btn_quit = Button(parent=menu_parent, text="QUIT TO DESKTOP", position=(0, -0.22, -0.05), scale=(0.38, 0.07), color=color.rgb32(51, 65, 85), highlight_color=color.rgb32(71, 85, 105), text_color=color.white, on_click=quit_action)
 
 # --- PAUSE MENU UI ---
 pause_parent = Entity(parent=camera.ui, enabled=False)
@@ -258,6 +265,22 @@ def input(key):
         state["city_load"] = max(20.0, state["city_load"] - 10.0)
     elif key == "]":
         state["city_load"] = min(150.0, state["city_load"] + 10.0)
+    elif key == "u":
+        state["wind_speed"] = min(25.0, state["wind_speed"] + 2.0)
+    elif key == "j":
+        state["wind_speed"] = max(0.0, state["wind_speed"] - 2.0)
+    elif key == "o":
+        state["auto_cycle"] = False
+        state["time_of_day"] = (state["time_of_day"] + 1.0) % 24.0
+    elif key == "l":
+        state["auto_cycle"] = False
+        state["time_of_day"] = (state["time_of_day"] - 1.0) % 24.0
+    elif key == "f":
+        name = random.choice(list(stations.keys()))
+        stations[name]["fault"] = True
+        stations[name]["beacon"].color = color.red
+        grid_lines[name].color = color.red
+        substation_led.color = color.red
     elif key in ("scroll up", "=", "+"):
         state["cam_zoom"] = max(0.45, state["cam_zoom"] - 0.12)
     elif key in ("scroll down", "-"):
@@ -415,11 +438,15 @@ def update():
         camera.rotation_z = 0
 
     view_names = {"1": "Follow", "2": "Sun & Town", "3": "Front", "4": "Top Grid"}
-    status = "GAME OVER" if state["game_over"] else "ACTIVE SHIFT"
+    if state["game_over"]:
+        status = "GAME OVER"
+    elif state["game_active"]:
+        status = f"MISSION | Score: {int(state['score'])} | Stab: {state['stability']:.0f}% | Time: {state['time_left']:.1f}s"
+    else:
+        status = "EXPLORE MODE (F: Test Fault | E: Repair)"
     hud_text.text = (
-        f"SMARTGRID 3D | {status} | View[{state['cam_mode']}]: {view_names[state['cam_mode']]} | "
-        f"Score: {int(state['score'])} | Stab: {state['stability']:.0f}% | Time: {state['time_left']:.1f}s\n"
-        f"Solar: {solar_kw:.0f}kW + Wind: {wind_kw:.0f}kW = {total_supply:.0f}kW | "
+        f"SMARTGRID 3D | {status} | View[{state['cam_mode']}]: {view_names[state['cam_mode']]}\n"
+        f"Solar: {solar_kw:.0f}kW + Wind: {wind_kw:.0f}kW ({state['wind_speed']:.0f}m/s) = {total_supply:.0f}kW | "
         f"City Load: {state['city_load']:.0f}kW | Battery: {state['battery_soc']:.0f}% | Sun: {state['time_of_day']:04.1f}h"
     )
 
