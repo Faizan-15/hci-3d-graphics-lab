@@ -155,13 +155,24 @@ make_car(-25, 7.0, -90, color.rgb32(49, 95, 147))
 make_car(-2.9, -28, 0, color.rgb32(190, 164, 112))
 make_car(2.9, 29, 180, color.rgb32(72, 119, 83))
 
-# Solar Farm & Wind Turbines
-solar_panels = []
-for x in (-16, -11):
-    Entity(model="cube", position=(x, 0.7, 10), scale=(0.25, 1.4, 0.25), color=color.gray)
+# Solar learning lab: identical fixed and tracking arrays for a fair comparison.
+solar_control_pos = Vec3(-10.5, 0, 10)
+solar_panels = {}
+for panel_name, x in (("fixed", -17.5), ("tracker", -10.5)):
+    Entity(model="cube", position=(x, 0.7, 10), scale=(0.28, 1.4, 0.28), color=color.rgb32(106, 112, 118))
     pivot = Entity(position=(x, 1.45, 10))
-    Entity(parent=pivot, model="cube", scale=(3.2, 2.2, 0.15), color=color.rgb32(29, 78, 216))
-    solar_panels.append(pivot)
+    Entity(parent=pivot, model="cube", position=(0, 0, 0), scale=(3.38, 2.38, 0.18), color=color.rgb32(41, 48, 57))
+    Entity(parent=pivot, model="cube", position=(0, 0, 0.105), scale=(3.16, 2.16, 0.055), color=color.rgb32(26, 86, 155))
+    for grid_x in (-0.52, 0.52):
+        Entity(parent=pivot, model="cube", position=(grid_x, 0, 0.14), scale=(0.045, 2.08, 0.025), color=color.rgb32(137, 190, 211), unlit=True)
+    Entity(parent=pivot, model="cube", position=(0, 0, 0.14), scale=(3.08, 0.045, 0.025), color=color.rgb32(137, 190, 211), unlit=True)
+    pivot.rotation = Vec3(-55, 180, 0)
+    solar_panels[panel_name] = pivot
+
+solar_panel_capacity_kw = 4.0  # per array, same capacity for the fixed/tracking comparison
+solar_fault = {"kind": None, "timer": 0.0}
+solar_metrics = {"fixed_eff": 0.0, "tracker_eff": 0.0, "tracker_error": 0.0,
+                 "fixed_kw": 0.0, "tracker_kw": 0.0, "home_solar_kw": 0.0, "home_grid_kw": 0.0}
 
 turbines = []
 for x in (-16, -11):
@@ -219,15 +230,16 @@ arm_l = Entity(parent=player, model="cube", position=(-0.49, 1.23, 0), scale=(0.
 arm_r = Entity(parent=player, model="cube", position=(0.49, 1.23, 0), scale=(0.24, 0.78, 0.26), color=color.rgb32(36, 57, 79))
 
 # HUD Elements
-hud_text = Text(text="", position=(-0.88, 0.47), scale=1.05, color=color.white, enabled=False)
+hud_text = Text(text="", position=(-0.88, 0.47), scale=0.82, color=color.white, enabled=False)
 prompt_text = Text(text="PRESS [E] TO REPAIR FAULT (+200)", position=(-0.25, -0.35), scale=1.3, color=color.yellow, enabled=False)
 help_text = Text(
-    text="WASD: Move | Shift: Sprint | Space: Jump | E: Repair | 1-4: Views | Scroll/+/-: Zoom | [/]: Load | U/J: Wind | O/L: Sun | P: Pause",
+    text="WASD Move | Shift Sprint | Space Jump | E Repair | M Auto/Manual tracker | Z/X Azimuth | C/V Tilt | G Demo solar fault | 7/8 Home load\n1-4 Views | Scroll Zoom | [/]: City load | U/J: Wind | O/L: Sun time | T: Day cycle | P: Pause",
     position=(-0.88, -0.46),
-    scale=0.68,
+    scale=0.58,
     color=color.light_gray,
     enabled=False,
 )
+solar_prompt_text = Text(text="", position=(-0.30, -0.37), scale=0.82, color=color.cyan, enabled=False)
 
 state = {
     "in_menu": True,
@@ -243,6 +255,20 @@ state = {
     "wind_speed": 10.0,
     "city_load": 70.0,
     "battery_soc": 75.0,
+    "tracker_mode": "AUTO",
+    "tracker_azimuth": 180.0,
+    "tracker_tilt": 55.0,
+    "tracker_controls_near": False,
+    "next_solar_fault": 20.0,
+    "house_load_kw": 1.8,
+    "house_battery_kwh": 6.0,
+    "house_battery_capacity_kwh": 8.0,
+    "house_grid_energy_kwh": 0.0,
+    "house_saved_kwh": 0.0,
+    "house_bill_saved_pkr": 0.0,
+    "fixed_energy_kwh": 0.0,
+    "tracker_energy_kwh": 0.0,
+    "electricity_rate_pkr": 65.0,  # illustrative household tariff for the learning simulation
     "auto_cycle": True,
     "cam_mode": "1",
     "cam_zoom": 1.0,
@@ -252,14 +278,46 @@ state = {
     "menu_cam_angle": 0.0,
 }
 
+FIXED_PANEL_AZIMUTH = 180.0
+FIXED_PANEL_TILT = 55.0
+
+
+def set_tracker_angles(azimuth, tilt):
+    state["tracker_azimuth"] = azimuth % 360.0
+    state["tracker_tilt"] = max(0.0, min(90.0, tilt))
+    solar_panels["tracker"].rotation = Vec3(-state["tracker_tilt"], state["tracker_azimuth"], 0)
+
+
+def panel_normal(azimuth, tilt):
+    az = math.radians(azimuth)
+    elevation = math.radians(tilt)
+    return Vec3(math.sin(az) * math.cos(elevation), math.sin(elevation),
+                math.cos(az) * math.cos(elevation)).normalized()
+
+
+def panel_efficiency(azimuth, tilt, sun_direction):
+    cosine = max(-1.0, min(1.0, panel_normal(azimuth, tilt).dot(sun_direction)))
+    error = math.degrees(math.acos(cosine))
+    return max(0.0, cosine), error
+
+
+def inject_solar_fault(kind=None):
+    if solar_fault["kind"] is not None:
+        return
+    solar_fault["kind"] = kind or random.choice(("actuator", "sensor"))
+    solar_fault["timer"] = 0.0
+    stations["solar"]["beacon"].color = color.red
+    grid_lines["solar"].color = color.red
+
+
 # --- STYLED MAIN MENU (Cinematic Title Backdrop) ---
 menu_parent = Entity(parent=camera.ui, enabled=True)
 menu_card = Entity(parent=menu_parent, model="quad", scale=(0.78, 0.68), position=(0, 0.04, 0.1), color=color.rgba32(10, 18, 38, 225))
 menu_title = Text(parent=menu_parent, text="SMARTGRID 3D", position=(0, 0.27, -0.05), origin=(0, 0), scale=2.8, color=color.cyan)
-menu_sub = Text(parent=menu_parent, text="Open-World City Microgrid Engineer", position=(0, 0.19, -0.05), origin=(0, 0), scale=1.15, color=color.light_gray)
+menu_sub = Text(parent=menu_parent, text="Open-World Solar Tracking & Microgrid Engineer", position=(0, 0.19, -0.05), origin=(0, 0), scale=1.15, color=color.light_gray)
 menu_desc = Text(
     parent=menu_parent,
-    text="Welcome Engineer! Monitor solar & wind power generation,\ninspect the high-voltage transmission grid, and respond\nto emergency fault alerts across the metropolitan sector.",
+    text="Track the Sun, compare fixed and moving panels, and learn\nhow better alignment can cut household grid imports. Repair\nsolar faults and keep the city microgrid running.",
     position=(0, 0.08, -0.05),
     origin=(0, 0),
     scale=0.88,
@@ -276,6 +334,16 @@ def launch_mode(arcade=True):
     state["stability"] = 100.0
     state["time_left"] = 60.0
     state["next_fault"] = 2.5
+    state["next_solar_fault"] = 18.0
+    solar_fault["kind"] = None
+    state["tracker_mode"] = "AUTO"
+    set_tracker_angles(180.0, 55.0)
+    state["house_battery_kwh"] = 6.0
+    state["house_grid_energy_kwh"] = 0.0
+    state["house_saved_kwh"] = 0.0
+    state["house_bill_saved_pkr"] = 0.0
+    state["fixed_energy_kwh"] = 0.0
+    state["tracker_energy_kwh"] = 0.0
     player.position = Vec3(0, 0, 12)
     for name, st in stations.items():
         st["fault"] = False
@@ -324,6 +392,7 @@ def return_menu_action():
     hud_text.enabled = False
     help_text.enabled = False
     prompt_text.enabled = False
+    solar_prompt_text.enabled = False
 
 btn_resume = Button(parent=pause_parent, text="RESUME MISSION", position=(0, 0.04, -0.05), scale=(0.34, 0.07), color=color.azure, highlight_color=color.cyan, text_color=color.white, on_click=resume_action)
 btn_menu = Button(parent=pause_parent, text="RETURN TO MENU", position=(0, -0.06, -0.05), scale=(0.34, 0.07), color=color.rgb32(51, 65, 85), highlight_color=color.rgb32(71, 85, 105), text_color=color.white, on_click=return_menu_action)
@@ -354,6 +423,31 @@ def input(key):
 
     if key == "t":
         state["auto_cycle"] = not state["auto_cycle"]
+    elif key == "m":
+        if (player.position - solar_control_pos).length() < 9.0:
+            if state["tracker_mode"] == "AUTO":
+                state["tracker_mode"] = "MANUAL"
+                # Keep the current physical orientation when entering manual control.
+            else:
+                state["tracker_mode"] = "AUTO"
+        else:
+            solar_prompt_text.text = "Walk up to the solar array to operate its tracker."
+            solar_prompt_text.enabled = True
+    elif key in ("z", "x", "c", "v"):
+        if (state["tracker_mode"] == "MANUAL" and solar_fault["kind"] != "actuator"
+                and (player.position - solar_control_pos).length() < 9.0):
+            if key == "z":
+                set_tracker_angles(state["tracker_azimuth"] - 5.0, state["tracker_tilt"])
+            elif key == "x":
+                set_tracker_angles(state["tracker_azimuth"] + 5.0, state["tracker_tilt"])
+            elif key == "c":
+                set_tracker_angles(state["tracker_azimuth"], state["tracker_tilt"] - 5.0)
+            else:
+                set_tracker_angles(state["tracker_azimuth"], state["tracker_tilt"] + 5.0)
+    elif key in ("7", "8"):
+        state["house_load_kw"] = max(0.5, min(5.0, state["house_load_kw"] + (0.2 if key == "8" else -0.2)))
+    elif key == "g":
+        inject_solar_fault()
     elif key in ("1", "2", "3", "4"):
         state["cam_mode"] = key
     elif key == "[":
@@ -391,6 +485,14 @@ def input(key):
                 grid_lines[name].color = st["ok_color"]
                 state["repairs"] += 1
                 state["score"] += 200
+        if solar_fault["kind"] and (player.position - solar_control_pos).length() < 9.0:
+            solar_fault["kind"] = None
+            stations["solar"]["beacon"].color = color.red if stations["solar"]["fault"] else stations["solar"]["ok_color"]
+            if not stations["solar"]["fault"]:
+                grid_lines["solar"].color = stations["solar"]["ok_color"]
+            state["repairs"] += 1
+            state["score"] += 250
+            state["next_solar_fault"] = random.uniform(18.0, 25.0)
         if not any(s["fault"] for s in stations.values()):
             substation_led.color = color.green
 
@@ -426,7 +528,7 @@ def update():
     sun_light.position = Vec3(sun_x, sun_y, -10)
     sun_light.look_at(Vec3(0, 0, 0))
     sun_is_up = sun_y > 0.0
-    sun_light.enabled = sun_y > -2.0
+    sun_light.enabled = sun_y > 0.0
     night_shadow_light.enabled = not sun_is_up
 
     day_factor = max(0.0, min(1.0, sun_y / 34.0))
@@ -458,12 +560,49 @@ def update():
     # At full night the warm streetlight rig is the active shadow source.
     night_shadow_light.color = color.rgb32(255, 177, 102) if lamp_on else color.rgba32(0, 0, 0, 0)
 
-    # True 3D Vector Tracking of Solar Panels towards Sun
-    for pivot in solar_panels:
-        if is_day:
-            pivot.look_at(sun_sphere)
-        else:
-            pivot.rotation = Vec3(-90, 0, 0)
+    # Solar learning lab: angle error drives a cosine-law efficiency model.
+    solar_control_near = (player.position - solar_control_pos).length() < 9.0
+    state["tracker_controls_near"] = solar_control_near
+    if solar_control_near:
+        mode_label = "AUTO" if state["tracker_mode"] == "AUTO" else "MANUAL"
+        issue = f" | FAULT: {solar_fault['kind'].upper()} - E to repair" if solar_fault["kind"] else ""
+        solar_prompt_text.text = f"TRACKER {mode_label}{issue} | M: mode | Z/X: azimuth | C/V: tilt | efficiency = max(0, cos(error))"
+        solar_prompt_text.enabled = True
+    elif solar_fault["kind"]:
+        solar_prompt_text.text = f"SOLAR {solar_fault['kind'].upper()} FAULT: go to the solar array and press E"
+        solar_prompt_text.enabled = True
+    else:
+        solar_prompt_text.enabled = False
+
+    fixed_azimuth = FIXED_PANEL_AZIMUTH
+    fixed_tilt = FIXED_PANEL_TILT
+    fixed_eff = 0.0
+    tracker_eff = 0.0
+    tracker_error = 180.0
+    if is_day:
+        fixed_direction = (sun_sphere.position - solar_panels["fixed"].position).normalized()
+        fixed_eff, _ = panel_efficiency(fixed_azimuth, fixed_tilt, fixed_direction)
+        tracker_direction = (sun_sphere.position - solar_panels["tracker"].position).normalized()
+        target_azimuth = math.degrees(math.atan2(tracker_direction.x, tracker_direction.z))
+        target_tilt = math.degrees(math.atan2(tracker_direction.y, math.sqrt(tracker_direction.x ** 2 + tracker_direction.z ** 2)))
+        if state["tracker_mode"] == "AUTO" and solar_fault["kind"] != "actuator":
+            if solar_fault["kind"] == "sensor":
+                target_azimuth += 24.0
+                target_tilt = max(0.0, target_tilt - 12.0)
+            set_tracker_angles(target_azimuth, target_tilt)
+        tracker_eff, tracker_error = panel_efficiency(
+            state["tracker_azimuth"], state["tracker_tilt"], tracker_direction
+        )
+    elif state["tracker_mode"] == "AUTO" and solar_fault["kind"] != "actuator":
+        # Park horizontal after sunset; no solar energy is credited below the horizon.
+        set_tracker_angles(0.0, 90.0)
+
+    solar_metrics["fixed_eff"] = fixed_eff
+    solar_metrics["tracker_eff"] = tracker_eff
+    solar_metrics["tracker_error"] = tracker_error
+    solar_metrics["fixed_kw"] = solar_panel_capacity_kw * day_factor * fixed_eff
+    solar_metrics["tracker_kw"] = solar_panel_capacity_kw * day_factor * tracker_eff
+    solar_panels["fixed"].rotation = Vec3(-fixed_tilt, fixed_azimuth, 0)
 
     for r in turbines:
         r.rotation_z += 120 * dt
@@ -504,6 +643,10 @@ def update():
     if state["game_active"] and not state["game_over"]:
         state["time_left"] = max(0.0, state["time_left"] - dt)
         state["next_fault"] -= dt
+        state["next_solar_fault"] -= dt
+        if state["next_solar_fault"] <= 0 and solar_fault["kind"] is None:
+            inject_solar_fault()
+            state["next_solar_fault"] = 9999.0
         if state["next_fault"] <= 0:
             name = random.choice(list(stations.keys()))
             pick = stations[name]
@@ -528,13 +671,38 @@ def update():
             gameover_stats.text = f"Score: {int(state['score'])}  |  Repairs: {state['repairs']}  |  Stability: {state['stability']:.0f}%"
             gameover_parent.enabled = True
             prompt_text.enabled = False
+            solar_prompt_text.enabled = False
 
-    # Electricity Supply, Load & Battery Management
-    solar_kw = 0.0 if (stations["solar"]["fault"] or not is_day) else 95.0 * day_factor
+    # Household solar, battery and WAPDA import: game time advances with the Sun cycle.
+    solar_online = not stations["solar"]["fault"]
+    solar_kw = 0.0 if (not solar_online or not is_day) else 47.5 * day_factor * (solar_metrics["fixed_eff"] + solar_metrics["tracker_eff"])
     wind_kw = 0.0 if stations["wind"]["fault"] else min(85.0, (state["wind_speed"] ** 1.4) * 0.95)
     total_supply = solar_kw + wind_kw
     net_kw = total_supply - state["city_load"]
     state["battery_soc"] = max(0.0, min(100.0, state["battery_soc"] + (net_kw / 120.0) * dt * 15.0))
+
+    house_solar_kw = 0.0 if not is_day else solar_panel_capacity_kw * day_factor * (solar_metrics["fixed_eff"] + solar_metrics["tracker_eff"])
+    solar_metrics["home_solar_kw"] = house_solar_kw
+    game_hours = max(0.0, dt * 0.6)
+    state["fixed_energy_kwh"] += solar_metrics["fixed_kw"] * game_hours
+    state["tracker_energy_kwh"] += solar_metrics["tracker_kw"] * game_hours
+    house_load_kw = state["house_load_kw"]
+    battery_capacity = state["house_battery_capacity_kwh"]
+    solar_surplus = max(0.0, house_solar_kw - house_load_kw)
+    battery_charge_kwh = min(solar_surplus * game_hours, battery_capacity - state["house_battery_kwh"])
+    state["house_battery_kwh"] += battery_charge_kwh
+    house_deficit_kwh = max(0.0, house_load_kw - house_solar_kw) * game_hours
+    battery_discharge_kwh = min(house_deficit_kwh, state["house_battery_kwh"])
+    state["house_battery_kwh"] -= battery_discharge_kwh
+    battery_support_kw = battery_discharge_kwh / game_hours if game_hours > 1e-8 else 0.0
+    house_grid_kw = max(0.0, house_load_kw - house_solar_kw - battery_support_kw)
+    solar_served_load_kw = min(house_load_kw, house_solar_kw)
+    household_saved_kwh = max(0.0, solar_served_load_kw + battery_support_kw) * game_hours
+    state["house_saved_kwh"] += household_saved_kwh
+    state["house_grid_energy_kwh"] += house_grid_kw * game_hours
+    state["house_bill_saved_pkr"] += household_saved_kwh * state["electricity_rate_pkr"]
+    solar_metrics["home_grid_kw"] = house_grid_kw
+    state["house_battery_soc"] = 100.0 * state["house_battery_kwh"] / battery_capacity
 
     # Smooth Responsive Camera Views (upright world orientation, zero roll)
     z = state["cam_zoom"]
@@ -565,10 +733,13 @@ def update():
         status = f"MISSION | Score: {int(state['score'])} | Stab: {state['stability']:.0f}% | Time: {state['time_left']:.1f}s"
     else:
         status = "EXPLORE MODE (F: Test Fault | E: Repair)"
+    tracker_fault_text = f" | {solar_fault['kind'].upper()} FAULT" if solar_fault["kind"] else ""
     hud_text.text = (
         f"SMARTGRID 3D | {status} | View[{state['cam_mode']}]: {view_names[state['cam_mode']]}\n"
-        f"Solar: {solar_kw:.0f}kW + Wind: {wind_kw:.0f}kW ({state['wind_speed']:.0f}m/s) = {total_supply:.0f}kW | "
-        f"City Load: {state['city_load']:.0f}kW | Battery: {state['battery_soc']:.0f}% | Sun: {state['time_of_day']:04.1f}h"
+        f"CITY: Solar {solar_kw:.0f} + Wind {wind_kw:.0f} = {total_supply:.0f}kW | Load {state['city_load']:.0f}kW | Battery {state['battery_soc']:.0f}% | Sun {state['time_of_day']:04.1f}h\n"
+        f"SOLAR LAB: Fixed {solar_metrics['fixed_eff'] * 100:.0f}% ({solar_metrics['fixed_kw']:.1f}kW) | Tracker {solar_metrics['tracker_eff'] * 100:.0f}% ({solar_metrics['tracker_kw']:.1f}kW) | Error {solar_metrics['tracker_error']:.0f}deg | {state['tracker_mode']}{tracker_fault_text} | eff=max(0,cos(error))\n"
+        f"ENERGY: Fixed {state['fixed_energy_kwh']:.2f}kWh | Tracking {state['tracker_energy_kwh']:.2f}kWh | Gain {state['tracker_energy_kwh'] - state['fixed_energy_kwh']:+.2f}kWh\n"
+        f"HOME: Load {state['house_load_kw']:.1f}kW | PV {solar_metrics['home_solar_kw']:.1f}kW | WAPDA {solar_metrics['home_grid_kw']:.1f}kW | Battery {state['house_battery_soc']:.0f}% | Saved Rs {state['house_bill_saved_pkr']:.0f} (@Rs{state['electricity_rate_pkr']:.0f}/kWh sample)"
     )
 
 # Recalculate the night shadow camera after the complete town has been built.
