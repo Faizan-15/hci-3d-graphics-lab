@@ -158,15 +158,15 @@ state = {
 
 # --- STYLED MAIN MENU (Cinematic Title Backdrop) ---
 menu_parent = Entity(parent=camera.ui, enabled=True)
-menu_card = Entity(parent=menu_parent, model="quad", scale=(0.75, 0.65), position=(0, 0.05), color=color.rgba(10, 18, 38, 220))
-menu_title = Text(parent=menu_parent, text="SMARTGRID 3D", position=(0, 0.28), origin=(0, 0), scale=2.8, color=color.cyan)
-menu_sub = Text(parent=menu_parent, text="Open-World City Microgrid Engineer", position=(0, 0.20), origin=(0, 0), scale=1.2, color=color.light_gray)
+menu_card = Entity(parent=menu_parent, model="quad", scale=(0.78, 0.68), position=(0, 0.04, 0.1), color=color.rgba32(10, 18, 38, 225))
+menu_title = Text(parent=menu_parent, text="SMARTGRID 3D", position=(0, 0.27, -0.05), origin=(0, 0), scale=2.8, color=color.cyan)
+menu_sub = Text(parent=menu_parent, text="Open-World City Microgrid Engineer", position=(0, 0.19, -0.05), origin=(0, 0), scale=1.15, color=color.light_gray)
 menu_desc = Text(
     parent=menu_parent,
     text="Welcome Engineer! Monitor solar & wind power generation,\ninspect the high-voltage transmission grid, and respond\nto emergency fault alerts across the metropolitan sector.",
-    position=(0, 0.10),
+    position=(0, 0.08, -0.05),
     origin=(0, 0),
-    scale=0.9,
+    scale=0.88,
     color=color.white,
 )
 
@@ -192,14 +192,14 @@ def start_game_action():
 def quit_action():
     application.quit()
 
-btn_start = Button(parent=menu_parent, text="START MISSION", position=(0, -0.06), scale=(0.36, 0.075), color=color.azure, on_click=start_game_action)
-btn_quit = Button(parent=menu_parent, text="QUIT TO DESKTOP", position=(0, -0.16), scale=(0.36, 0.075), color=color.dark_gray, on_click=quit_action)
+btn_start = Button(parent=menu_parent, text="START MISSION", position=(0, -0.06, -0.05), scale=(0.36, 0.075), color=color.azure, highlight_color=color.cyan, text_color=color.white, on_click=start_game_action)
+btn_quit = Button(parent=menu_parent, text="QUIT TO DESKTOP", position=(0, -0.16, -0.05), scale=(0.36, 0.075), color=color.rgb32(51, 65, 85), highlight_color=color.rgb32(71, 85, 105), text_color=color.white, on_click=quit_action)
 
 # --- PAUSE MENU UI ---
 pause_parent = Entity(parent=camera.ui, enabled=False)
-pause_bg = Entity(parent=pause_parent, model="quad", scale=(2, 2), color=color.rgba(0, 0, 0, 180))
-pause_card = Entity(parent=pause_parent, model="quad", scale=(0.55, 0.45), position=(0, 0.04), color=color.rgba(15, 23, 42, 230))
-pause_title = Text(parent=pause_parent, text="MISSION PAUSED", position=(0, 0.18), origin=(0, 0), scale=2.3, color=color.yellow)
+pause_bg = Entity(parent=pause_parent, model="quad", scale=(2.5, 2.5), position=(0, 0, 0.2), color=color.rgba32(0, 0, 0, 185))
+pause_card = Entity(parent=pause_parent, model="quad", scale=(0.56, 0.46), position=(0, 0.04, 0.1), color=color.rgba32(15, 23, 42, 235))
+pause_title = Text(parent=pause_parent, text="MISSION PAUSED", position=(0, 0.18, -0.05), origin=(0, 0), scale=2.2, color=color.yellow)
 
 def resume_action():
     state["paused"] = False
@@ -215,8 +215,8 @@ def return_menu_action():
     help_text.enabled = False
     prompt_text.enabled = False
 
-btn_resume = Button(parent=pause_parent, text="RESUME MISSION", position=(0, 0.04), scale=(0.32, 0.07), color=color.azure, on_click=resume_action)
-btn_menu = Button(parent=pause_parent, text="RETURN TO MENU", position=(0, -0.06), scale=(0.32, 0.07), color=color.dark_gray, on_click=return_menu_action)
+btn_resume = Button(parent=pause_parent, text="RESUME MISSION", position=(0, 0.04, -0.05), scale=(0.34, 0.07), color=color.azure, highlight_color=color.cyan, text_color=color.white, on_click=resume_action)
+btn_menu = Button(parent=pause_parent, text="RETURN TO MENU", position=(0, -0.06, -0.05), scale=(0.34, 0.07), color=color.rgb32(51, 65, 85), highlight_color=color.rgb32(71, 85, 105), text_color=color.white, on_click=return_menu_action)
 
 def toggle_pause():
     if not state["in_menu"]:
@@ -224,6 +224,9 @@ def toggle_pause():
         pause_parent.enabled = state["paused"]
 
 def input(key):
+    if state["in_menu"] and key in ("enter", "space"):
+        start_game_action()
+        return
     if key in ("escape", "p"):
         toggle_pause()
     
