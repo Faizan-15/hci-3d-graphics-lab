@@ -150,10 +150,23 @@ def make_car(x, z, heading, paint):
     for hx in (-0.62, 0.62):
         Entity(parent=car, model="cube", position=(hx, 0.72, 1.74), scale=(0.30, 0.18, 0.06), color=color.rgb32(255, 227, 163), unlit=True)
         Entity(parent=car, model="cube", position=(hx, 0.72, -1.74), scale=(0.30, 0.18, 0.06), color=color.rgb32(190, 49, 43), unlit=True)
+    return car
+
+
 make_car(23, 1.0, 90, color.rgb32(183, 58, 49))
 make_car(-25, 7.0, -90, color.rgb32(49, 95, 147))
 make_car(-2.9, -28, 0, color.rgb32(190, 164, 112))
 make_car(2.9, 29, 180, color.rgb32(72, 119, 83))
+service_vehicle = make_car(0, 12, 180, color.rgb32(44, 120, 196))
+city_traffic = []
+for x, z, heading, speed, paint in (
+    (-36, 2.3, 90, 5.5, color.rgb32(183, 58, 49)),
+    (6, 2.3, 90, 6.2, color.rgb32(196, 163, 89)),
+    (35, 5.7, -90, 5.8, color.rgb32(72, 119, 83)),
+    (-9, 5.7, -90, 6.6, color.rgb32(110, 117, 128)),
+):
+    traffic_car = make_car(x, z, heading, paint)
+    city_traffic.append({"car": traffic_car, "direction": 1 if heading == 90 else -1, "speed": speed})
 
 # Solar learning lab: both physical panels form one synchronized tracking array.
 solar_array_center = Vec3(-13.5, 1.45, 10)
@@ -231,14 +244,27 @@ boot_r = Entity(parent=player, model="cube", position=(0.19, 0.10, 0.10), scale=
 arm_l = Entity(parent=player, model="cube", position=(-0.49, 1.23, 0), scale=(0.24, 0.78, 0.26), color=color.rgb32(36, 57, 79))
 arm_r = Entity(parent=player, model="cube", position=(0.49, 1.23, 0), scale=(0.24, 0.78, 0.26), color=color.rgb32(36, 57, 79))
 
-# HUD Elements: dark backing keeps concise telemetry legible over the 3D scene.
+# HUD Elements: dark backings keep telemetry and controls legible over the city.
 hud_background = Entity(parent=camera.ui, model="quad", position=(-0.22, 0.53, 0.1), scale=(1.52, 0.88), color=color.rgba32(5, 12, 24, 225), enabled=False)
 hud_text = Text(text="", position=(-0.93, 0.88), scale=0.92, color=color.white, enabled=False)
 prompt_text = Text(text="PRESS [E] TO REPAIR FAULT (+200)", position=(-0.25, -0.35), scale=1.3, color=color.yellow, enabled=False)
-help_background = Entity(parent=camera.ui, model="quad", position=(0, -0.76, 0.1), scale=(1.86, 0.43), color=color.rgba32(5, 12, 24, 220), enabled=False)
+vehicle_prompt_text = Text(text="", position=(-0.40, -0.24), scale=0.88, color=color.yellow, enabled=False)
+help_background = Entity(parent=camera.ui, model="quad", position=(0, -0.74, 0.1), scale=(1.86, 0.49), color=color.rgba32(5, 12, 24, 220), enabled=False)
+WALK_HELP_TEXT = (
+    "WALK WASD/arrows | Sprint Shift | Jump Space | E interact/enter car\n"
+    "ARRAY M mode | Z/X azimuth | C/V tilt | G solar fault\n"
+    "GRID F fault | Views 1-4 | Zoom wheel | Home 7/8 | Load [/] | Wind U/J\n"
+    "SUN O/L time | Day cycle T | Pause P"
+)
+DRIVE_HELP_TEXT = (
+    "DRIVE W/S throttle/brake | A/D steer | Space handbrake | E exit\n"
+    "ARRAY M mode | Z/X azimuth | C/V tilt | G solar fault\n"
+    "GRID F fault | Views 1-4 | Zoom wheel | Home 7/8 | Load [/] | Wind U/J\n"
+    "SUN O/L time | Day cycle T | Pause P"
+)
 help_text = Text(
-    text="MOVE WASD/arrows | Sprint Shift | Jump Space | Repair E\nARRAY M mode | Z/X azimuth | C/V tilt | G solar fault\nGRID F fault | Views 1-4 | Zoom wheel | Home 7/8 | Load [/] | Wind U/J\nSUN O/L time | Day cycle T | Pause P",
-    position=(-0.91, -0.58),
+    text=WALK_HELP_TEXT,
+    position=(-0.91, -0.54),
     scale=0.65,
     color=color.white,
     enabled=False,
@@ -276,6 +302,8 @@ state = {
     "auto_cycle": True,
     "cam_mode": "1",
     "cam_zoom": 1.0,
+    "in_vehicle": False,
+    "vehicle_speed": 0.0,
     "vy": 0.0,
     "on_ground": True,
     "walk_phase": 0.0,
@@ -316,6 +344,28 @@ def inject_solar_fault(kind=None):
     grid_lines["solar"].color = color.red
 
 
+def enter_service_vehicle():
+    state["in_vehicle"] = True
+    state["vehicle_speed"] = 0.0
+    player.position = service_vehicle.position
+    player.enabled = False
+    help_text.text = DRIVE_HELP_TEXT
+    solar_prompt_text.enabled = False
+
+
+def exit_service_vehicle():
+    state["in_vehicle"] = False
+    state["vehicle_speed"] = 0.0
+    player.enabled = True
+    heading = math.radians(service_vehicle.rotation_y)
+    side = Vec3(math.cos(heading), 0, -math.sin(heading))
+    player.position = service_vehicle.position + side * 2.2
+    player.rotation_y = service_vehicle.rotation_y
+    player.y = 0
+    state["on_ground"] = True
+    help_text.text = WALK_HELP_TEXT
+
+
 # --- STYLED MAIN MENU (Cinematic Title Backdrop) ---
 menu_parent = Entity(parent=camera.ui, enabled=True)
 menu_card = Entity(parent=menu_parent, model="quad", scale=(0.78, 0.68), position=(0, 0.04, 0.1), color=color.rgba32(10, 18, 38, 225))
@@ -323,7 +373,7 @@ menu_title = Text(parent=menu_parent, text="SMARTGRID 3D", position=(0, 0.27, -0
 menu_sub = Text(parent=menu_parent, text="Open-World Solar Tracking & Microgrid Engineer", position=(0, 0.19, -0.05), origin=(0, 0), scale=1.15, color=color.light_gray)
 menu_desc = Text(
     parent=menu_parent,
-    text="Track the Sun, compare fixed and moving panels, and learn\nhow better alignment can cut household grid imports. Repair\nsolar faults and keep the city microgrid running.",
+    text="Track the Sun, compare fixed and moving panels, and learn\nhow better alignment can cut household grid imports. Drive the\ncity service car, exit to repair faults, and keep power running.",
     position=(0, 0.08, -0.05),
     origin=(0, 0),
     scale=0.88,
@@ -343,6 +393,14 @@ def launch_mode(arcade=True):
     state["next_solar_fault"] = 18.0
     solar_fault["kind"] = None
     state["tracker_mode"] = "AUTO"
+    state["in_vehicle"] = False
+    state["vehicle_speed"] = 0.0
+    service_vehicle.position = Vec3(0, 0, 12)
+    service_vehicle.rotation_y = 180
+    service_vehicle.enabled = True
+    player.enabled = True
+    help_text.text = WALK_HELP_TEXT
+    vehicle_prompt_text.enabled = False
     set_tracker_angles(180.0, 55.0)
     state["house_battery_kwh"] = 6.0
     state["house_grid_energy_kwh"] = 0.0
@@ -350,7 +408,7 @@ def launch_mode(arcade=True):
     state["house_bill_saved_pkr"] = 0.0
     state["fixed_energy_kwh"] = 0.0
     state["tracker_energy_kwh"] = 0.0
-    player.position = Vec3(0, 0, 12)
+    player.position = Vec3(-3.0, 0, 12)
     for name, st in stations.items():
         st["fault"] = False
         st["beacon"].color = st["ok_color"]
@@ -391,6 +449,8 @@ def resume_action():
     pause_parent.enabled = False
 
 def return_menu_action():
+    if state["in_vehicle"]:
+        exit_service_vehicle()
     state["paused"] = False
     state["in_menu"] = True
     state["game_active"] = False
@@ -403,6 +463,7 @@ def return_menu_action():
     help_text.enabled = False
     prompt_text.enabled = False
     solar_prompt_text.enabled = False
+    vehicle_prompt_text.enabled = False
 
 btn_resume = Button(parent=pause_parent, text="RESUME MISSION", position=(0, 0.04, -0.05), scale=(0.34, 0.07), color=color.azure, highlight_color=color.cyan, text_color=color.white, on_click=resume_action)
 btn_menu = Button(parent=pause_parent, text="RETURN TO MENU", position=(0, -0.06, -0.05), scale=(0.34, 0.07), color=color.rgb32(51, 65, 85), highlight_color=color.rgb32(71, 85, 105), text_color=color.white, on_click=return_menu_action)
@@ -434,7 +495,7 @@ def input(key):
     if key == "t":
         state["auto_cycle"] = not state["auto_cycle"]
     elif key == "m":
-        if (player.position - solar_control_pos).length() < 9.0:
+        if not state["in_vehicle"] and (player.position - solar_control_pos).length() < 9.0:
             if state["tracker_mode"] == "AUTO":
                 state["tracker_mode"] = "MANUAL"
                 # Keep the current physical orientation when entering manual control.
@@ -444,7 +505,7 @@ def input(key):
             solar_prompt_text.text = "Walk up to the solar array to operate its tracker."
             solar_prompt_text.enabled = True
     elif key in ("z", "x", "c", "v"):
-        if (state["tracker_mode"] == "MANUAL" and solar_fault["kind"] != "actuator"
+        if (not state["in_vehicle"] and state["tracker_mode"] == "MANUAL" and solar_fault["kind"] != "actuator"
                 and (player.position - solar_control_pos).length() < 9.0):
             if key == "z":
                 set_tracker_angles(state["tracker_azimuth"] - 5.0, state["tracker_tilt"])
@@ -484,10 +545,16 @@ def input(key):
         state["cam_zoom"] = max(0.45, state["cam_zoom"] - 0.12)
     elif key in ("scroll down", "-"):
         state["cam_zoom"] = min(2.5, state["cam_zoom"] + 0.12)
-    elif key == "space" and state["on_ground"]:
+    elif key == "space" and state["on_ground"] and not state["in_vehicle"]:
         state["vy"] = 8.0
         state["on_ground"] = False
     elif key == "e":
+        if state["in_vehicle"]:
+            exit_service_vehicle()
+            return
+        if (player.position - service_vehicle.position).length() < 3.7:
+            enter_service_vehicle()
+            return
         for name, st in stations.items():
             if st["fault"] and (player.position - st["pos"]).length() < 4.0:
                 st["fault"] = False
@@ -506,11 +573,21 @@ def input(key):
         if not any(s["fault"] for s in stations.values()):
             substation_led.color = color.green
 
+def update_city_traffic(dt):
+    for traffic in city_traffic:
+        traffic["car"].x += traffic["direction"] * traffic["speed"] * dt
+        if traffic["car"].x > 43:
+            traffic["car"].x = -43
+        elif traffic["car"].x < -43:
+            traffic["car"].x = 43
+
+
 def update():
     dt = time.dt
 
     # When in Main Menu: provide smooth slow 360-degree cinematic camera pan around the city!
     if state["in_menu"]:
+        update_city_traffic(dt)
         state["menu_cam_angle"] += dt * 0.25
         cam_x = 45.0 * math.cos(state["menu_cam_angle"])
         cam_z = 45.0 * math.sin(state["menu_cam_angle"])
@@ -524,6 +601,8 @@ def update():
 
     if state["paused"] or state["game_over"]:
         return
+
+    update_city_traffic(dt)
 
     # Sun Orbit & Dynamic Lighting
     if state["auto_cycle"]:
@@ -571,14 +650,14 @@ def update():
     night_shadow_light.color = color.rgb32(255, 177, 102) if lamp_on else color.rgba32(0, 0, 0, 0)
 
     # Solar learning lab: angle error drives a cosine-law efficiency model.
-    solar_control_near = (player.position - solar_control_pos).length() < 9.0
+    solar_control_near = (not state["in_vehicle"] and (player.position - solar_control_pos).length() < 9.0)
     state["tracker_controls_near"] = solar_control_near
     if solar_control_near:
         mode_label = "AUTO" if state["tracker_mode"] == "AUTO" else "MANUAL"
         issue = f" | FAULT: {solar_fault['kind'].upper()} - E to repair" if solar_fault["kind"] else ""
         solar_prompt_text.text = f"ARRAY {mode_label}{issue} | M mode | Z/X azimuth | C/V tilt"
         solar_prompt_text.enabled = True
-    elif solar_fault["kind"]:
+    elif solar_fault["kind"] and not state["in_vehicle"]:
         solar_prompt_text.text = f"SOLAR {solar_fault['kind'].upper()} FAULT: go to the solar array and press E"
         solar_prompt_text.enabled = True
     else:
@@ -616,37 +695,72 @@ def update():
     for r in turbines:
         r.rotation_z += 120 * dt
 
-    # Character Movement
-    move = Vec3(
-        (held_keys["d"] or held_keys["right arrow"]) - (held_keys["a"] or held_keys["left arrow"]),
-        0,
-        (held_keys["w"] or held_keys["up arrow"]) - (held_keys["s"] or held_keys["down arrow"]),
-    )
-    spd = 14.0 if held_keys["shift"] else 8.5
-    if move.length() > 0:
-        move = move.normalized()
-        player.position += move * spd * dt
-        player.x = max(-36, min(36, player.x))
-        player.z = max(-36, min(36, player.z))
-        player.rotation_y = math.degrees(math.atan2(move.x, move.z))
-        state["walk_phase"] += dt * spd * 1.4
-        leg_l.rotation_x = math.sin(state["walk_phase"]) * 35
-        leg_r.rotation_x = -math.sin(state["walk_phase"]) * 35
+    # On-foot movement or service-car driving.
+    if state["in_vehicle"]:
+        speed = state["vehicle_speed"]
+        if held_keys["space"]:
+            speed = max(0.0, speed - 28.0 * dt) if speed > 0 else min(0.0, speed + 28.0 * dt)
+        elif held_keys["w"] or held_keys["up arrow"]:
+            speed = min(24.0, speed + 10.0 * dt) if speed >= 0 else min(0.0, speed + 14.0 * dt)
+        elif held_keys["s"] or held_keys["down arrow"]:
+            speed = max(0.0, speed - 18.0 * dt) if speed > 0 else max(-8.0, speed - 6.0 * dt)
+        elif speed > 0:
+            speed = max(0.0, speed - 3.2 * dt)
+        elif speed < 0:
+            speed = min(0.0, speed + 3.2 * dt)
+        state["vehicle_speed"] = speed
+
+        steering = (held_keys["d"] or held_keys["right arrow"]) - (held_keys["a"] or held_keys["left arrow"])
+        if abs(speed) > 0.35:
+            turn_rate = 76.0 * min(1.0, abs(speed) / 5.0) * dt * (1 if speed > 0 else -1)
+            service_vehicle.rotation_y += steering * turn_rate
+        heading = math.radians(service_vehicle.rotation_y)
+        forward = Vec3(math.sin(heading), 0, math.cos(heading))
+        service_vehicle.position += forward * speed * dt
+        service_vehicle.x = max(-42, min(42, service_vehicle.x))
+        service_vehicle.z = max(-42, min(42, service_vehicle.z))
+        player.position = service_vehicle.position
+        player.rotation_y = service_vehicle.rotation_y
     else:
-        leg_l.rotation_x = 0
-        leg_r.rotation_x = 0
+        move = Vec3(
+            (held_keys["d"] or held_keys["right arrow"]) - (held_keys["a"] or held_keys["left arrow"]),
+            0,
+            (held_keys["w"] or held_keys["up arrow"]) - (held_keys["s"] or held_keys["down arrow"]),
+        )
+        spd = 14.0 if held_keys["shift"] else 8.5
+        if move.length() > 0:
+            move = move.normalized()
+            player.position += move * spd * dt
+            player.x = max(-36, min(36, player.x))
+            player.z = max(-36, min(36, player.z))
+            player.rotation_y = math.degrees(math.atan2(move.x, move.z))
+            state["walk_phase"] += dt * spd * 1.4
+            leg_l.rotation_x = math.sin(state["walk_phase"]) * 35
+            leg_r.rotation_x = -math.sin(state["walk_phase"]) * 35
+        else:
+            leg_l.rotation_x = 0
+            leg_r.rotation_x = 0
 
-    # Jump & Gravity
-    state["vy"] -= 20.0 * dt
-    player.y += state["vy"] * dt
-    if player.y <= 0:
-        player.y = 0
-        state["vy"] = 0
-        state["on_ground"] = True
+        # Jump & gravity apply only while the engineer is on foot.
+        state["vy"] -= 20.0 * dt
+        player.y += state["vy"] * dt
+        if player.y <= 0:
+            player.y = 0
+            state["vy"] = 0
+            state["on_ground"] = True
 
-    # Proximity Repair Prompt
-    near_fault = any(st["fault"] and (player.position - st["pos"]).length() < 4.0 for st in stations.values())
+    # Context prompts change with proximity and whether the player is driving.
+    near_fault = (not state["in_vehicle"] and
+                  any(st["fault"] and (player.position - st["pos"]).length() < 4.0 for st in stations.values()))
     prompt_text.enabled = near_fault
+    if state["in_vehicle"]:
+        vehicle_prompt_text.text = "W/S drive or reverse | A/D steer | Space handbrake | E exit"
+        vehicle_prompt_text.enabled = True
+    elif (player.position - service_vehicle.position).length() < 4.0:
+        vehicle_prompt_text.text = "Press E to enter the service car"
+        vehicle_prompt_text.enabled = True
+    else:
+        vehicle_prompt_text.enabled = False
 
     # Gameplay Loop
     if state["game_active"] and not state["game_over"]:
@@ -681,6 +795,7 @@ def update():
             gameover_parent.enabled = True
             prompt_text.enabled = False
             solar_prompt_text.enabled = False
+            vehicle_prompt_text.enabled = False
 
     # Household solar, battery and WAPDA import: game time advances with the Sun cycle.
     solar_online = not stations["solar"]["fault"]
@@ -717,9 +832,16 @@ def update():
     z = state["cam_zoom"]
     smooth = min(1.0, dt * 8.0)
     if state["cam_mode"] == "1":
-        target_pos = player.position + Vec3(0, 6.5, -11.5) * z
+        if state["in_vehicle"]:
+            heading = math.radians(service_vehicle.rotation_y)
+            forward = Vec3(math.sin(heading), 0, math.cos(heading))
+            target_pos = service_vehicle.position - forward * (11.5 * z) + Vec3(0, 6.5 * z, 0)
+            look_target = service_vehicle.position + forward * 3.0 + Vec3(0, 1.5, 0)
+        else:
+            target_pos = player.position + Vec3(0, 6.5, -11.5) * z
+            look_target = player.position + Vec3(0, 1.5, 0)
         camera.position = lerp(camera.position, target_pos, smooth)
-        camera.look_at(player.position + Vec3(0, 1.5, 0))
+        camera.look_at(look_target)
         camera.rotation_z = 0
     elif state["cam_mode"] == "2":
         # Fixed showcase camera: explicit Euler rotation prevents Panda3D look_at roll.
@@ -742,6 +864,8 @@ def update():
         status = f"MISSION | Score {int(state['score'])} | Stability {state['stability']:.0f}% | {state['time_left']:.0f}s"
     else:
         status = "EXPLORE MODE"
+    if state["in_vehicle"]:
+        status = f"DRIVING {abs(state['vehicle_speed']) * 3.6:.0f} km/h | {status}"
     tracker_fault_text = f" | {solar_fault['kind'].upper()} FAULT" if solar_fault["kind"] else ""
     hud_text.text = (
         f"SMARTGRID 3D | {status} | View {state['cam_mode']} {view_names[state['cam_mode']]}\n"
