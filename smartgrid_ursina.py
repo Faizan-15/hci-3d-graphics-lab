@@ -31,40 +31,118 @@ window.color = color.rgb32(10, 15, 30)
 window.fps_counter.enabled = True
 window.center_on_screen()
 
-# Sky & Lighting (Dynamic Sun + Real-Time Shadows)
-sky = Sky(color=color.rgb32(12, 18, 36), unlit=True)
-sun_light = DirectionalLight(shadows=True, color=color.white)
+# Sky and Lighting (dynamic daylight with warm nighttime city lighting)
+sky = Sky(color=color.rgb32(82, 145, 198), unlit=True)
+sun_light = DirectionalLight(shadows=True, color=color.rgb32(255, 244, 220))
 sun_light.look_at(Vec3(1, -1, 1))
-ambient = AmbientLight(color=color.rgba32(70, 95, 140, 120))
+ambient = AmbientLight(color=color.rgba32(98, 110, 125, 255))
+sun_sphere = Entity(model="sphere", scale=3.5, color=color.rgb32(255, 230, 145), unlit=True)
 
-sun_sphere = Entity(model="sphere", scale=3.5, color=color.yellow, unlit=True)
+# Ground, boulevard, sidewalks, lane paint, and crosswalks
+ground = Entity(model="cube", scale=(90, 0.5, 90), position=(0, -0.25, 0), color=color.rgb32(70, 91, 68), collider="box")
+road_h = Entity(model="cube", scale=(86, 0.06, 7.2), position=(0, 0.02, 4), color=color.rgb32(43, 48, 54))
+road_v = Entity(model="cube", scale=(7.2, 0.06, 86), position=(0, 0.02, 0), color=color.rgb32(43, 48, 54))
+sidewalk_color = color.rgb32(153, 155, 148)
+for z in (-0.1, 8.1):
+    Entity(model="cube", scale=(86, 0.18, 1.1), position=(0, 0.12, z), color=sidewalk_color)
+for x in (-4.1, 4.1):
+    Entity(model="cube", scale=(1.1, 0.18, 86), position=(x, 0.12, 0), color=sidewalk_color)
+for z in (-0.72, 8.72):
+    Entity(model="cube", scale=(86, 0.22, 0.22), position=(0, 0.10, z), color=color.rgb32(186, 185, 171))
+for x in (-4.72, 4.72):
+    Entity(model="cube", scale=(0.22, 0.22, 86), position=(x, 0.10, 0), color=color.rgb32(186, 185, 171))
+for x in range(-39, 40, 7):
+    Entity(model="cube", position=(x, 0.075, 4), scale=(3.0, 0.035, 0.16), color=color.rgb32(225, 217, 185), unlit=True)
+for z in range(-39, 40, 7):
+    Entity(model="cube", position=(0, 0.075, z), scale=(0.16, 0.035, 3.0), color=color.rgb32(225, 217, 185), unlit=True)
+for cross_x in (-10, 10):
+    for stripe in range(-3, 4):
+        Entity(model="cube", position=(cross_x + stripe * 0.58, 0.08, 4), scale=(0.30, 0.04, 5.8), color=color.rgb32(232, 230, 218), unlit=True)
+for cross_z in (-14, 14):
+    for stripe in range(-3, 4):
+        Entity(model="cube", position=(0, 0.08, cross_z + stripe * 0.58), scale=(5.8, 0.04, 0.30), color=color.rgb32(232, 230, 218), unlit=True)
 
-# Ground & Roads
-ground = Entity(model="cube", scale=(90, 0.5, 90), position=(0, -0.25, 0), color=color.rgb32(15, 23, 42), collider="box")
-road_h = Entity(model="cube", scale=(86, 0.04, 5), position=(0, 0.02, 4), color=color.rgb32(30, 41, 59))
-road_v = Entity(model="cube", scale=(5, 0.04, 86), position=(0, 0.02, 0), color=color.rgb32(30, 41, 59))
-
-# Smart-City Buildings & Windows
+# City blocks: varied tower heights, rooflines, storefronts, and window grids.
 windows = []
+facade_palette = [color.rgb32(91, 106, 117), color.rgb32(113, 116, 113), color.rgb32(78, 94, 108),
+                  color.rgb32(130, 123, 105), color.rgb32(92, 100, 95)]
 b_specs = [
-    (12, 4, -10, 5, 8, 5),
-    (20, 6, -8, 6, 12, 6),
-    (14, 3.5, 12, 5, 7, 5),
-    (22, 5, 14, 6, 10, 6),
-    (-18, 4, 14, 5, 8, 5),
-    (-20, 3, -16, 6, 6, 6),
+    (12, -10, 5, 8, 5), (20, -8, 6, 12, 6), (14, 12, 5, 7, 5), (22, 14, 6, 10, 6),
+    (-18, 14, 5, 8, 5), (-20, -16, 6, 6, 6), (-34, -29, 7, 13, 7), (-24, -34, 6, 9, 6),
+    (-35, 29, 7, 14, 7), (33, -32, 7, 16, 7), (34, -16, 6, 10, 7), (34, 1, 8, 13, 7),
+    (33, 30, 7, 9, 8),
 ]
-for x, y, z, w, h, d in b_specs:
-    Entity(model="cube", position=(x, y, z), scale=(w, h, d), color=color.rgb32(30, 41, 59), collider="box")
-    for f in range(3):
-        win = Entity(
-            model="cube",
-            position=(x, y - h * 0.25 + f * (h * 0.28), z + d / 2 + 0.05),
-            scale=(w * 0.7, 0.5, 0.06),
-            color=color.yellow,
-            unlit=True,
-        )
-        windows.append(win)
+
+def build_building(x, z, width, height, depth, index):
+    facade = facade_palette[index % len(facade_palette)]
+    Entity(model="cube", position=(x, height * 0.5, z), scale=(width, height, depth), color=facade, collider="box")
+    Entity(model="cube", position=(x, 0.28, z), scale=(width + 0.38, 0.56, depth + 0.38), color=color.rgb32(69, 76, 78))
+    Entity(model="cube", position=(x, height + 0.12, z), scale=(width + 0.35, 0.24, depth + 0.35), color=color.rgb32(166, 164, 151))
+    rows = max(2, min(5, int(height / 2.3)))
+    columns = max(2, min(3, int(width / 2.0)))
+    win_w = min(0.95, width / (columns + 1) * 0.62)
+    win_h = min(0.78, (height - 1.0) / (rows + 0.5) * 0.60)
+    for row in range(rows):
+        wy = 1.0 + row * ((height - 1.8) / max(1, rows - 1))
+        for col in range(columns):
+            wx = x - width * 0.5 + (col + 1) * width / (columns + 1)
+            for face in (-1, 1):
+                glass = Entity(model="cube", position=(wx, wy, z + face * (depth * 0.5 + 0.035)),
+                               scale=(win_w, win_h, 0.055), color=color.rgb32(87, 139, 158), unlit=True)
+                windows.append(glass)
+            sx = x + width * 0.5 + 0.035
+            sz = z - depth * 0.22 + col * depth * 0.44
+            glass = Entity(model="cube", position=(sx, wy, sz), scale=(0.055, win_h, win_w),
+                           color=color.rgb32(87, 139, 158), unlit=True)
+            windows.append(glass)
+    for dx in (-width * 0.22, width * 0.22):
+        Entity(model="cube", position=(x + dx, height + 0.48, z), scale=(0.72, 0.48, 0.85), color=color.rgb32(77, 83, 82))
+    Entity(model="cube", position=(x, 1.0, z - depth * 0.5 - 0.05), scale=(width * 0.72, 0.48, 0.10), color=color.rgb32(43, 62, 72), unlit=True)
+    Entity(model="cube", position=(x, 1.72, z - depth * 0.5 - 0.08), scale=(width * 0.62, 0.16, 0.12),
+           color=color.rgb32(211, 143, 76), unlit=True)
+
+for building_index, spec in enumerate(b_specs):
+    build_building(*spec, building_index)
+
+# Small trees and street lamps establish scale and add detail along the avenues.
+trees = []
+for tx, tz in [(-29, -17), (-29, 1), (-29, 19), (-29, 37), (28, -24), (27, -5), (28, 19), (25, 38),
+               (-8, -25), (9, -25), (-8, 25), (9, 25)]:
+    Entity(model="cube", position=(tx, 1.05, tz), scale=(0.38, 2.1, 0.38), color=color.rgb32(102, 74, 50))
+    canopy = Entity(model="sphere", position=(tx, 2.45, tz), scale=(2.5, 2.7, 2.5), color=color.rgb32(49, 105, 69))
+    Entity(model="sphere", position=(tx - 0.55, 2.25, tz + 0.35), scale=(1.4, 1.55, 1.4), color=color.rgb32(62, 124, 77))
+    trees.append(canopy)
+
+street_lamps = []
+def make_street_lamp(x, z, arm_x=0.7):
+    Entity(model="cube", position=(x, 2.9, z), scale=(0.17, 5.8, 0.17), color=color.rgb32(65, 70, 74))
+    Entity(model="cube", position=(x + arm_x * 0.45, 5.65, z), scale=(0.95, 0.14, 0.14), color=color.rgb32(65, 70, 74))
+    bulb = Entity(model="sphere", position=(x + arm_x, 5.52, z), scale=0.32, color=color.rgb32(168, 177, 180), unlit=True)
+    street_lamps.append(bulb)
+for lx in (-36, -24, -12, 12, 24, 36):
+    make_street_lamp(lx, -0.05, 1)
+    make_street_lamp(lx, 8.05, -1)
+for lz in (-35, -25, -15, 25, 35):
+    make_street_lamp(-4.05, lz, 1)
+    make_street_lamp(4.05, lz, -1)
+
+# Parked compact cars along the boulevard, built from simple low-poly parts.
+def make_car(x, z, heading, paint):
+    car = Entity(position=(x, 0, z), rotation_y=heading)
+    Entity(parent=car, model="cube", position=(0, 0.67, 0), scale=(1.85, 0.62, 3.45), color=paint)
+    Entity(parent=car, model="cube", position=(0, 1.16, -0.05), scale=(1.50, 0.58, 1.75), color=color.rgb32(45, 61, 71))
+    Entity(parent=car, model="cube", position=(0, 1.17, 0.87), scale=(1.30, 0.40, 0.05), color=color.rgb32(100, 152, 168), unlit=True)
+    Entity(parent=car, model="cube", position=(0, 1.17, -0.96), scale=(1.30, 0.40, 0.05), color=color.rgb32(100, 152, 168), unlit=True)
+    for wx in (-0.96, 0.96):
+        for wz in (-1.05, 1.05):
+            Entity(parent=car, model="sphere", position=(wx, 0.38, wz), scale=(0.48, 0.52, 0.30), color=color.rgb32(30, 33, 36))
+    for hx in (-0.62, 0.62):
+        Entity(parent=car, model="cube", position=(hx, 0.72, 1.74), scale=(0.30, 0.18, 0.06), color=color.rgb32(255, 227, 163), unlit=True)
+        Entity(parent=car, model="cube", position=(hx, 0.72, -1.74), scale=(0.30, 0.18, 0.06), color=color.rgb32(190, 49, 43), unlit=True)
+make_car(23, 1.0, 90, color.rgb32(183, 58, 49))
+make_car(-25, 7.0, -90, color.rgb32(49, 95, 147))
+make_car(-2.9, -28, 0, color.rgb32(190, 164, 112))
+make_car(2.9, 29, 180, color.rgb32(72, 119, 83))
 
 # Solar Farm & Wind Turbines
 solar_panels = []
@@ -116,12 +194,18 @@ for st in stations.values():
     st["box"] = Entity(model="cube", position=st["pos"], scale=(2.2, 1.6, 2.2), color=color.rgb32(51, 65, 85))
     st["beacon"] = Entity(model="sphere", position=st["pos"] + Vec3(0, 1.5, 0), scale=0.8, color=st["ok_color"], unlit=True)
 
-# 3D Player Character
+# Third-person city engineer with workwear, safety vest, hard hat, arms, and boots.
 player = Entity(position=(0, 0, 12))
-torso = Entity(parent=player, model="cube", position=(0, 1.25, 0), scale=(0.7, 0.9, 0.4), color=color.azure)
-head = Entity(parent=player, model="sphere", position=(0, 1.95, 0), scale=0.55, color=color.rgb32(253, 230, 138))
-leg_l = Entity(parent=player, model="cube", position=(-0.18, 0.4, 0), scale=(0.25, 0.8, 0.25), color=color.dark_gray)
-leg_r = Entity(parent=player, model="cube", position=(0.18, 0.4, 0), scale=(0.25, 0.8, 0.25), color=color.dark_gray)
+torso = Entity(parent=player, model="cube", position=(0, 1.25, 0), scale=(0.72, 0.94, 0.42), color=color.rgb32(36, 57, 79))
+vest = Entity(parent=player, model="cube", position=(0, 1.30, 0.225), scale=(0.50, 0.70, 0.045), color=color.rgb32(225, 156, 39), unlit=True)
+head = Entity(parent=player, model="sphere", position=(0, 2.02, 0), scale=(0.48, 0.55, 0.46), color=color.rgb32(210, 164, 122))
+hard_hat = Entity(parent=player, model="sphere", position=(0, 2.31, 0), scale=(0.56, 0.24, 0.52), color=color.rgb32(245, 189, 47))
+leg_l = Entity(parent=player, model="cube", position=(-0.19, 0.42, 0), scale=(0.27, 0.78, 0.28), color=color.rgb32(36, 45, 55))
+leg_r = Entity(parent=player, model="cube", position=(0.19, 0.42, 0), scale=(0.27, 0.78, 0.28), color=color.rgb32(36, 45, 55))
+boot_l = Entity(parent=player, model="cube", position=(-0.19, 0.10, 0.10), scale=(0.32, 0.18, 0.48), color=color.rgb32(30, 33, 35))
+boot_r = Entity(parent=player, model="cube", position=(0.19, 0.10, 0.10), scale=(0.32, 0.18, 0.48), color=color.rgb32(30, 33, 35))
+arm_l = Entity(parent=player, model="cube", position=(-0.49, 1.23, 0), scale=(0.24, 0.78, 0.26), color=color.rgb32(36, 57, 79))
+arm_r = Entity(parent=player, model="cube", position=(0.49, 1.23, 0), scale=(0.24, 0.78, 0.26), color=color.rgb32(36, 57, 79))
 
 # HUD Elements
 hud_text = Text(text="", position=(-0.88, 0.47), scale=1.05, color=color.white, enabled=False)
@@ -330,10 +414,21 @@ def update():
     sun_light.look_at(Vec3(0, 0, 0))
 
     day_factor = max(0.0, min(1.0, sun_y / 34.0))
-    sky.color = color.rgb32(int(10 + 45 * day_factor), int(16 + 80 * day_factor), int(32 + 125 * day_factor))
+    # Blend through a warm dusk palette instead of snapping between day and night.
+    dusk_factor = max(0.0, 1.0 - abs(sun_y) / 10.0)
+    sky_r = int(8 + 54 * day_factor + 82 * dusk_factor)
+    sky_g = int(14 + 96 * day_factor + 32 * dusk_factor)
+    sky_b = int(29 + 135 * day_factor + 18 * dusk_factor)
+    sky.color = color.rgb32(sky_r, sky_g, sky_b)
     is_day = sun_y > 0
+    night_factor = max(0.0, min(1.0, -sun_y / 18.0))
+    window_color = color.rgb32(255, 214, 124) if not is_day else color.rgb32(87, 139, 158)
     for w in windows:
-        w.color = color.gray if is_day else color.yellow
+        w.color = window_color
+    for lamp in street_lamps:
+        lamp.color = color.rgb32(255, 201, 103) if night_factor > 0.15 else color.rgb32(168, 177, 180)
+    for tree in trees:
+        tree.color = color.rgb32(36, 73, 54) if night_factor > 0.15 else color.rgb32(49, 105, 69)
 
     # True 3D Vector Tracking of Solar Panels towards Sun
     for pivot in solar_panels:
