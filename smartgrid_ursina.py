@@ -277,6 +277,7 @@ state = {
     "paused": False,
     "game_active": False,
     "game_over": False,
+    "help_open": False,
     "score": 0.0,
     "repairs": 0,
     "stability": 100.0,
@@ -367,6 +368,42 @@ def exit_service_vehicle():
     help_text.text = WALK_HELP_TEXT
 
 
+def toggle_help():
+    state["help_open"] = not state["help_open"]
+    help_parent.enabled = state["help_open"]
+    help_button.enabled = not state["help_open"]
+
+
+# Controls guide can be opened from the menu, gameplay, pause, or game-over screen.
+help_parent = Entity(parent=camera.ui, enabled=False)
+help_dim = Entity(parent=help_parent, model="quad", position=(0, 0, 0.3), scale=(2.5, 2.5), color=color.rgba32(0, 0, 0, 190))
+help_card = Entity(parent=help_parent, model="quad", position=(0, 0, -0.2), scale=(1.24, 1.48), color=color.rgba32(12, 23, 43, 250))
+help_title = Text(parent=help_parent, text="HOW TO PLAY", position=(0, 0.59, -0.3), origin=(0, 0), scale=1.8, color=color.cyan)
+help_guide = Text(
+    parent=help_parent,
+    text=(
+        "ON FOOT  WASD/arrows move | Shift sprint | Space jump\n"
+        "E  Interact with nearby power faults; enter or exit the car\n"
+        "DRIVE  W accelerate | S brake/reverse | A/D steer | Space handbrake\n"
+        "SOLAR  Stand by array: M auto/manual | Z/X azimuth | C/V tilt\n"
+        "FAULTS  G solar fault | F grid fault | E repair when close\n"
+        "GRID  U/J wind speed | [/] city load | 7/8 home load\n"
+        "TIME  O/L change Sun time | T toggle automatic day cycle\n"
+        "VIEW  1 follow | 2 city overview | 3 front | 4 top map\n"
+        "ZOOM  Mouse wheel or +/-\n"
+        "MISSION  Repair faults quickly to protect grid stability\n"
+        "MENU  Enter/Space starts; Start Mission is timed, Free Explore is practice\n"
+        "PAUSE  P or Esc | HELP  F1 or the Help button"
+    ),
+    position=(-0.56, 0.42, -0.3),
+    scale=0.73,
+    color=color.white,
+    line_height=1.25,
+)
+help_close_button = Button(parent=help_parent, text="CLOSE  [F1 / ESC]", position=(0, -0.61, -0.4), scale=(0.32, 0.065), color=color.azure, highlight_color=color.cyan, text_color=color.white, on_click=toggle_help)
+help_button = Button(parent=camera.ui, text="HELP  [F1]", position=(0.86, 0.92, -0.15), scale=(0.18, 0.065), color=color.azure, highlight_color=color.cyan, text_color=color.white, on_click=toggle_help)
+
+
 # --- STYLED MAIN MENU (Cinematic Title Backdrop) ---
 menu_parent = Entity(parent=camera.ui, enabled=True)
 menu_card = Entity(parent=menu_parent, model="quad", scale=(0.78, 0.68), position=(0, 0.04, 0.1), color=color.rgba32(10, 18, 38, 225))
@@ -386,6 +423,9 @@ def launch_mode(arcade=True):
     state["paused"] = False
     state["game_active"] = arcade
     state["game_over"] = False
+    state["help_open"] = False
+    help_parent.enabled = False
+    help_button.enabled = True
     state["score"] = 0.0
     state["repairs"] = 0
     state["stability"] = 100.0
@@ -488,6 +528,13 @@ def toggle_pause():
         pause_parent.enabled = state["paused"]
 
 def input(key):
+    if key == "f1":
+        toggle_help()
+        return
+    if state["help_open"]:
+        if key == "escape":
+            toggle_help()
+        return
     if state["in_menu"] and key in ("enter", "space"):
         start_game_action()
         return
@@ -604,7 +651,7 @@ def update():
             r.rotation_z += 60 * dt
         return
 
-    if state["paused"] or state["game_over"]:
+    if state["paused"] or state["game_over"] or state["help_open"]:
         return
 
     update_city_traffic(dt)
