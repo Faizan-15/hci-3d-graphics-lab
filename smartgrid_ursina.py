@@ -29,7 +29,8 @@ Entity.default_shader = lit_with_shadows_shader
 
 # Configure Ursina window & background
 window.color = color.rgb32(10, 15, 30)
-window.fps_counter.enabled = True
+# Keep the FPS indicator inside the client area on lower-resolution displays.
+window.fps_counter.enabled = False
 window.center_on_screen()
 
 # Sky and Lighting (dynamic daylight with warm nighttime city lighting)
@@ -244,12 +245,12 @@ boot_r = Entity(parent=player, model="cube", position=(0.19, 0.10, 0.10), scale=
 arm_l = Entity(parent=player, model="cube", position=(-0.49, 1.23, 0), scale=(0.24, 0.78, 0.26), color=color.rgb32(36, 57, 79))
 arm_r = Entity(parent=player, model="cube", position=(0.49, 1.23, 0), scale=(0.24, 0.78, 0.26), color=color.rgb32(36, 57, 79))
 
-# HUD Elements: dark backings keep telemetry and controls legible over the city.
-hud_background = Entity(parent=camera.ui, model="quad", position=(-0.22, 0.53, 0.1), scale=(1.52, 0.88), color=color.rgba32(5, 12, 24, 225), enabled=False)
-hud_text = Text(text="", position=(-0.93, 0.88), scale=0.92, color=color.white, enabled=False)
-prompt_text = Text(text="PRESS [E] TO REPAIR FAULT (+200)", position=(-0.25, -0.35), scale=1.3, color=color.yellow, enabled=False)
-vehicle_prompt_text = Text(text="", position=(-0.40, -0.24), scale=0.88, color=color.yellow, enabled=False)
-help_background = Entity(parent=camera.ui, model="quad", position=(0, -0.74, 0.1), scale=(1.86, 0.49), color=color.rgba32(5, 12, 24, 220), enabled=False)
+# Compact HUD panels keep telemetry readable without hiding the city view.
+hud_background = Entity(parent=camera.ui, model="quad", position=(-0.55, 0.76, 0.1), scale=(0.86, 0.44), color=color.rgba32(5, 12, 24, 205), enabled=False)
+hud_text = Text(text="", position=(-0.96, 0.94, -0.05), scale=0.62, color=color.white, enabled=False)
+prompt_text = Text(text="PRESS [E] TO REPAIR FAULT (+200)", position=(-0.25, -0.30), scale=1.05, color=color.yellow, enabled=False)
+vehicle_prompt_text = Text(text="", position=(-0.40, -0.22), scale=0.78, color=color.yellow, enabled=False)
+help_background = Entity(parent=camera.ui, model="quad", position=(-0.50, -0.80, 0.1), scale=(0.96, 0.30), color=color.rgba32(5, 12, 24, 205), enabled=False)
 WALK_HELP_TEXT = (
     "WALK WASD/arrows | Sprint Shift | Jump Space | E interact/enter car\n"
     "ARRAY M mode | Z/X azimuth | C/V tilt | G solar fault\n"
@@ -264,12 +265,12 @@ DRIVE_HELP_TEXT = (
 )
 help_text = Text(
     text=WALK_HELP_TEXT,
-    position=(-0.91, -0.54),
-    scale=0.65,
+    position=(-0.96, -0.69, -0.05),
+    scale=0.43,
     color=color.white,
     enabled=False,
 )
-solar_prompt_text = Text(text="", position=(-0.30, -0.35), scale=0.82, color=color.cyan, enabled=False)
+solar_prompt_text = Text(text="", position=(-0.30, -0.30), scale=0.72, color=color.cyan, enabled=False)
 
 state = {
     "in_menu": True,
@@ -393,6 +394,8 @@ def launch_mode(arcade=True):
     state["next_solar_fault"] = 18.0
     solar_fault["kind"] = None
     state["tracker_mode"] = "AUTO"
+    state["cam_mode"] = "1"
+    state["cam_zoom"] = 1.0
     state["in_vehicle"] = False
     state["vehicle_speed"] = 0.0
     service_vehicle.position = Vec3(0, 0, 12)
@@ -414,6 +417,8 @@ def launch_mode(arcade=True):
         st["beacon"].color = st["ok_color"]
         grid_lines[name].color = st["ok_color"]
     substation_led.color = color.green
+    state["cam_mode"] = "1"
+    state["cam_zoom"] = 1.0
     camera.position = player.position + Vec3(0, 6.5, -11.5)
     camera.look_at(player.position + Vec3(0, 1.5, 0))
     camera.rotation_z = 0
@@ -866,16 +871,12 @@ def update():
         status = "EXPLORE MODE"
     if state["in_vehicle"]:
         status = f"DRIVING {abs(state['vehicle_speed']) * 3.6:.0f} km/h | {status}"
-    tracker_fault_text = f" | {solar_fault['kind'].upper()} FAULT" if solar_fault["kind"] else ""
     hud_text.text = (
-        f"SMARTGRID 3D | {status} | View {state['cam_mode']} {view_names[state['cam_mode']]}\n"
-        f"CITY Supply {total_supply:.0f}kW | Solar {solar_kw:.0f} | Wind {wind_kw:.0f} | Load {state['city_load']:.0f} | Battery {state['battery_soc']:.0f}%\n"
-        f"SUN {state['time_of_day']:04.1f}h | ARRAY {state['tracker_mode']}{tracker_fault_text}\n"
-        f"TRACKING {solar_metrics['tracker_eff'] * 100:.0f}% {solar_metrics['tracker_kw']:.1f}kW | Error {solar_metrics['tracker_error']:.0f} deg | Cosine model\n"
-        f"FIXED REF {solar_metrics['fixed_eff'] * 100:.0f}% {solar_metrics['fixed_kw']:.1f}kW | Equal capacity\n"
-        f"ENERGY Track {state['tracker_energy_kwh']:.2f} | Ref {state['fixed_energy_kwh']:.2f} | Gain {state['tracker_energy_kwh'] - state['fixed_energy_kwh']:+.2f} kWh\n"
-        f"HOME Load {state['house_load_kw']:.1f} | PV {solar_metrics['home_solar_kw']:.1f} | WAPDA {solar_metrics['home_grid_kw']:.1f}kW | Battery {state['house_battery_soc']:.0f}%\n"
-        f"SAVED Rs {state['house_bill_saved_pkr']:.0f} | Illustrative tariff Rs {state['electricity_rate_pkr']:.0f}/kWh"
+        f"{status}\n"
+        f"VIEW {state['cam_mode']} {view_names[state['cam_mode']]} | 1-4 change view\n"
+        f"CITY {total_supply:.0f}kW | PV {solar_kw:.0f} | WIND {wind_kw:.0f}\n"
+        f"TRACKER {solar_metrics['tracker_eff'] * 100:.0f}% | {solar_metrics['tracker_kw']:.1f}kW | FIXED {solar_metrics['fixed_kw']:.1f}kW\n"
+        f"HOME PV {solar_metrics['home_solar_kw']:.1f} | GRID {solar_metrics['home_grid_kw']:.1f}kW | SAVED Rs {state['house_bill_saved_pkr']:.0f}"
     )
 
 # Recalculate the night shadow camera after the complete town has been built.
