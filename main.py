@@ -17,6 +17,34 @@ from kinematics import (
 from telemetry import create_telemetry_hud, update_telemetry_hud
 
 
+FAULT_TARGETS = ("solar", "wind", "city")
+REPAIR_RADIUS = 5.5
+
+
+def _repair_nearest_fault(state, env):
+    """Repair only the closest nearby fault, returning its target or None."""
+    candidates = []
+    for key in FAULT_TARGETS:
+        if not state["faults"].get(key, False):
+            continue
+        line = env["lines"][key]
+        center = line.pos + line.axis * 0.5
+        distance = mag(state["drone_pos"] - center)
+        if distance <= REPAIR_RADIUS:
+            candidates.append((distance, key))
+
+    if not candidates:
+        return None
+
+    _, key = min(candidates)
+    state["faults"][key] = False
+    env["lines"][key].color = color.green if key == "city" else color.cyan
+    if state["game_active"] and not state["game_over"]:
+        state["score"] += 150
+    env["substation_led"].color = color.red if any(state["faults"].values()) else color.green
+    return key
+
+
 def main():
     scene = create_scene()
     env = build_environment()
@@ -115,35 +143,25 @@ def main():
             state["drone_energy"] = min(100.0, state["drone_energy"] + 35.0 * dt)
             state["drone_hp"] = min(100.0, state["drone_hp"] + 15.0 * dt)
 
-        # Spacebar Proximity Repair
+        # Space repairs the nearest fault, so one press cannot clear a whole cluster.
         if " " in keys:
-            line_centers = {
-                "solar": (env["lines"]["solar"].pos + env["lines"]["solar"].axis * 0.5, color.cyan),
-                "wind": (env["lines"]["wind"].pos + env["lines"]["wind"].axis * 0.5, color.cyan),
-                "city": (env["lines"]["city"].pos + env["lines"]["city"].axis * 0.5, color.green),
-            }
-            for key, (center_pos, ok_col) in line_centers.items():
-                if state["faults"][key] and mag(state["drone_pos"] - center_pos) < 5.5:
-                    state["faults"][key] = False
-                    env["lines"][key].color = ok_col
-                    if state["game_active"]:
-                        state["score"] += 150
-            if not any(state["faults"].values()):
-                env["substation_led"].color = color.green
+            if _repair_nearest_fault(state, env) is not None:
+                keys.discard(" ")
 
         # Collectible Orbs & Lightning Hazard Collisions
-        for orb in entities["orbs"]:
-            if orb["active"] and mag(state["drone_pos"] - orb["core"].pos) < 1.3:
-                orb["active"] = False
-                orb["core"].visible = False
-                orb["halo"].visible = False
-                state["coins_collected"] += 1
-                state["score"] += 250
-                state["drone_energy"] = min(100.0, state["drone_energy"] + 20.0)
+        if state["game_active"] and not state["game_over"]:
+            for orb in entities["orbs"]:
+                if orb["active"] and mag(state["drone_pos"] - orb["core"].pos) < 1.3:
+                    orb["active"] = False
+                    orb["core"].visible = False
+                    orb["halo"].visible = False
+                    state["coins_collected"] += 1
+                    state["score"] += 250
+                    state["drone_energy"] = min(100.0, state["drone_energy"] + 20.0)
 
-        for hz in entities["hazards"]:
-            if mag(state["drone_pos"] - hz["core"].pos) < 1.35:
-                state["drone_hp"] = max(0.0, state["drone_hp"] - 28.0 * dt)
+            for hz in entities["hazards"]:
+                if mag(state["drone_pos"] - hz["core"].pos) < 1.35:
+                    state["drone_hp"] = max(0.0, state["drone_hp"] - 28.0 * dt)
 
         balance = compute_energy_balance(
             sun_pos_y=sun_pos.y,
@@ -162,10 +180,12 @@ def main():
             state["time_left"] = max(0.0, state["time_left"] - dt)
             state["next_event_in"] -= dt
             if state["next_event_in"] <= 0:
-                target = random.choice(["solar", "wind", "city"])
-                state["faults"][target] = True
-                env["lines"][target].color = color.red
-                env["substation_led"].color = color.red
+                available_targets = [key for key in FAULT_TARGETS if not state["faults"][key]]
+                if available_targets:
+                    target = random.choice(available_targets)
+                    state["faults"][target] = True
+                    env["lines"][target].color = color.red
+                    env["substation_led"].color = color.red
                 state["next_event_in"] = random.uniform(4.0, 7.5)
 
             fault_count = sum(state["faults"].values())
@@ -184,3 +204,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
