@@ -42,10 +42,11 @@
 
     .status-pill { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid transparent; }
     .status-ok { background: rgba(34, 197, 94, 0.15); color: #4ade80; border-color: rgba(34, 197, 94, 0.4); }
+    .status-warning { background: rgba(250, 204, 21, 0.16); color: #fde047; border-color: rgba(250, 204, 21, 0.45); }
     .status-fault { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border-color: rgba(239, 68, 68, 0.6); animation: pulse 1s infinite; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
 
-    /* GTA Circular Minimap */
+    /* Circular city radar */
     .minimap-wrap {
       position: fixed; bottom: 16px; left: 16px; z-index: 10;
       width: 150px; height: 150px; border-radius: 50%;
@@ -89,10 +90,68 @@
     }
     .modal h2 { font-size: 24px; margin-bottom: 8px; color: var(--accent); }
     .modal p { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 18px; }
+
+    .grid-readout {
+      position: fixed; top: 88px; left: 16px; z-index: 9; width: 278px;
+    }
+    .grid-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .grid-heading strong { font-size: 11px; letter-spacing: 1px; }
+    .grid-heading span { color: var(--muted); font-size: 10px; }
+    .grid-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid-metric { min-width: 0; padding: 8px; border-radius: 8px; background: rgba(2, 6, 23, 0.48); }
+    .grid-metric span { display: block; color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: 0.55px; }
+    .grid-metric strong { display: block; margin-top: 4px; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .wind-control { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 11px; color: var(--muted); font-size: 11px; }
+    .wind-control output { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+    input[type="range"] { display: block; width: 100%; margin: 7px 0 0; accent-color: var(--accent); cursor: pointer; }
+    button:focus-visible, input:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 3px; }
+    #minimap { image-rendering: auto; }
+    .touch-controls, .touch-actions { display: none; }
+    #canvas-container canvas:focus-visible { outline: 2px solid #7dd3fc; outline-offset: -4px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+    }
+    @media (max-width: 900px) {
+      .hud-top { align-items: flex-start; }
+      .kpi-strip { gap: 10px; }
+      .kpi-val { font-size: 14px; }
+    }
+    @media (max-width: 640px) {
+      .hud-top { top: 8px; left: 8px; right: 8px; display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+      .hud-top > .glass-card { padding: 8px 10px; }
+      .brand { grid-column: 1; }
+      .brand h1 { font-size: 12px; }
+      .brand span { font-size: 9px; }
+      .hud-top > .glass-card:last-child { grid-column: 2; grid-row: 1; }
+      .status-pill { padding: 6px 8px; font-size: 9px; }
+      .hud-top .kpi-strip { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; gap: 7px; }
+      .kpi-label { font-size: 8px; }
+      .kpi-val { font-size: 12px; }
+      .grid-readout { top: 145px; left: 8px; width: min(250px, calc(100vw - 16px)); padding: 8px 10px; }
+      .grid-metric { padding: 6px; }
+      .grid-metric strong { font-size: 12px; }
+      .minimap-wrap { width: 112px; height: 112px; left: 8px; bottom: 8px; border-width: 2px; }
+      #minimap { width: 112px; height: 112px; }
+      .hud-bottom-right { right: 8px; bottom: 8px; max-width: calc(100vw - 130px); }
+      .hud-bottom-right .glass-card { padding: 7px; }
+      .btn-row { justify-content: flex-end; }
+      button { padding: 7px 8px; font-size: 10px; }
+      .hud-bottom-right > .glass-card:last-child { font-size: 9px !important; max-width: 260px !important; }
+      #repair-prompt { bottom: 132px; width: max-content; max-width: calc(100vw - 24px); font-size: 11px; }
+      .modal { margin: 16px; padding: 24px 20px; }
+      .touch-controls { position: fixed; display: grid; grid-template-columns: repeat(3, 42px); grid-template-rows: repeat(2, 42px); gap: 4px; left: 50%; bottom: 118px; transform: translateX(-50%); z-index: 12; }
+      .touch-controls button { padding: 0; font-size: 16px; touch-action: none; user-select: none; }
+      .touch-controls [data-key="w"] { grid-column: 2; grid-row: 1; }
+      .touch-controls [data-key="a"] { grid-column: 1; grid-row: 2; }
+      .touch-controls [data-key="s"] { grid-column: 2; grid-row: 2; }
+      .touch-controls [data-key="d"] { grid-column: 3; grid-row: 2; }
+      .touch-actions { position: fixed; right: 12px; bottom: 118px; display: flex; flex-direction: column; gap: 6px; z-index: 12; }
+      .touch-actions button { min-width: 64px; min-height: 38px; touch-action: none; }
+    }
   </style>
 </head>
 <body>
-  <div id="canvas-container"></div>
+  <div id="canvas-container" aria-label="Interactive 3D smart city"></div>
 
   <div class="hud-top">
     <div class="glass-card brand">
@@ -112,12 +171,26 @@
     </div>
 
     <div class="glass-card">
-      <div id="hud-status" class="status-pill status-ok">ALL SYSTEMS NORMAL</div>
+      <div id="hud-status" class="status-pill status-ok" role="status" aria-live="polite">ALL SYSTEMS NORMAL</div>
     </div>
   </div>
 
-  <div class="minimap-wrap">
-    <canvas id="minimap" width="150" height="150"></canvas>
+  <section class="grid-readout glass-card" aria-label="Live microgrid telemetry">
+    <div class="grid-heading"><strong>LIVE GRID</strong><span id="grid-daylight">DAYLIGHT 0%</span></div>
+    <div class="grid-metrics" aria-live="off">
+      <div class="grid-metric"><span>Solar</span><strong id="grid-solar" style="color:#facc15">0 kW</strong></div>
+      <div class="grid-metric"><span>Wind</span><strong id="grid-wind" style="color:#38bdf8">0 kW</strong></div>
+      <div class="grid-metric"><span>City load</span><strong id="grid-load" style="color:#f472b6">0 kW</strong></div>
+    </div>
+    <label class="wind-control" for="wind-slider"><span>Wind speed</span><output id="wind-value" for="wind-slider">10 m/s</output></label>
+    <input id="wind-slider" type="range" min="0" max="25" value="10" step="1" aria-label="Wind speed in meters per second" />
+    <label class="wind-control" for="load-slider"><span>City demand</span><output id="load-value" for="load-slider">52 kW</output></label>
+    <input id="load-slider" type="range" min="20" max="100" value="52" step="1" aria-label="City power demand in kilowatts" />
+    <div class="wind-control"><span>Battery reserve</span><output id="grid-battery">72%</output></div>
+  </section>
+
+  <div class="minimap-wrap" aria-label="Grid radar map">
+    <canvas id="minimap" width="150" height="150" role="img" aria-label="Map showing your position and active grid faults"></canvas>
   </div>
 
   <div id="repair-prompt">PRESS [E] TO REPAIR FAULT (+200 PTS)</div>
@@ -130,16 +203,28 @@
     </div>
     <div class="glass-card" style="font-size:11px;color:var(--muted);max-width:340px;">
       <b style="color:var(--text)">Controls:</b> <b>W/A/S/D</b> or <b>Arrows</b> = Walk/Run &bull; <b>Shift</b> = Sprint &bull; <b>Space</b> = Jump &bull; <b>E</b> = Repair Fault.<br>
-      Follow the <b>red blips</b> on your GTA minimap to fix broken power lines!
+      Follow the <b>red markers</b> on the city radar to repair the grid!
     </div>
   </div>
 
   <div id="overlay">
-    <div class="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-desc">
       <h2 id="modal-title">SMARTGRID 3D: CITY ENGINEER</h2>
-      <p id="modal-desc">Explore the open-world smart city on foot. Watch your GTA-style radar for red grid faults, sprint to the broken substation or power line, and press <b>E</b> to repair it before blackout!</p>
+      <p id="modal-desc">Explore the smart city on foot. Follow red faults on the radar, reach the affected station, and press <b>E</b> to repair it before the grid loses stability.</p>
       <button class="primary" id="btn-modal-start" style="padding:10px 24px;font-size:14px;">Start 60s Shift</button>
     </div>
+  </div>
+
+  <div class="touch-controls" aria-label="Touch movement controls">
+    <button type="button" data-key="w" aria-label="Move forward">▲</button>
+    <button type="button" data-key="a" aria-label="Move left">◀</button>
+    <button type="button" data-key="s" aria-label="Move backward">▼</button>
+    <button type="button" data-key="d" aria-label="Move right">▶</button>
+  </div>
+  <div class="touch-actions">
+    <button type="button" data-key="shift" aria-label="Sprint">Sprint</button>
+    <button type="button" data-key=" " aria-label="Jump">Jump</button>
+    <button type="button" data-key="e" aria-label="Repair nearby fault">Repair</button>
   </div>
 
   <script type="module">
@@ -152,6 +237,9 @@
     const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 220);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.domElement.setAttribute('role', 'img');
+    renderer.domElement.setAttribute('aria-label', 'Interactive 3D view of the SmartGrid city. Use the movement controls to explore and repair red fault markers.');
+    renderer.domElement.tabIndex = 0;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -263,7 +351,24 @@
       scene.add(st.mesh, st.beacon, st.ring);
     });
 
-    // 3D Engineer Character (GTA Third-Person)
+    // Visible transmission links make the source-to-city flow clear in the 3D view.
+    function addTransmissionLink(from, to) {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(from.x, 0.34, from.z),
+        new THREE.Vector3((from.x + to.x) / 2, 0.42, (from.z + to.z) / 2),
+        new THREE.Vector3(to.x, 0.34, to.z)
+      ]);
+      const material = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.65 });
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.055, 6, false), material);
+      scene.add(mesh);
+      return material;
+    }
+    const transmissionLinks = {
+      solar: addTransmissionLink(stations.solar.pos, stations.city.pos),
+      wind: addTransmissionLink(stations.wind.pos, stations.city.pos)
+    };
+
+    // Third-person city engineer character
     const player = new THREE.Group();
     player.position.set(0, 0, 12);
     const torso = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 0.4), new THREE.MeshStandardMaterial({ color: 0x0284c7 }));
@@ -294,19 +399,43 @@
     const state = {
       gameActive: false, gameOver: false, score: 0, repairs: 0,
       stamina: 100, stability: 100, timeLeft: 60, nextFault: 3.0,
-      autoCycle: false, time: 12, wind: 10, keys: new Set(), vy: 0, onGround: true
+      autoCycle: false, time: 12, wind: 10, load: 52, battery: 72,
+      keys: new Set(), vy: 0, onGround: true
     };
 
     const overlay = document.getElementById('overlay');
+    const modalTitle = document.getElementById('modal-title');
+    const modalDesc = document.getElementById('modal-desc');
+    const windSlider = document.getElementById('wind-slider');
+    const windValue = document.getElementById('wind-value');
+    const loadSlider = document.getElementById('load-slider');
+    const loadValue = document.getElementById('load-value');
+    windSlider.addEventListener('input', () => {
+      state.wind = Number(windSlider.value);
+      windValue.textContent = `${state.wind} m/s`;
+    });
+    loadSlider.addEventListener('input', () => {
+      state.load = Number(loadSlider.value);
+      loadValue.textContent = `${state.load} kW`;
+    });
+
+    function resetOverlayCopy() {
+      modalTitle.textContent = 'SMARTGRID 3D: CITY ENGINEER';
+      modalDesc.innerHTML = 'Explore the smart city on foot. Follow red faults on the radar, reach the affected station, and press <b>E</b> to repair it before the grid loses stability.';
+    }
+
     function startGame() {
       state.gameActive = true; state.gameOver = false;
       state.score = 0; state.repairs = 0; state.stamina = 100;
-      state.stability = 100; state.timeLeft = 60; state.nextFault = 2.5;
+      state.stability = 100; state.battery = 72; state.timeLeft = 60; state.nextFault = 2.5;
       player.position.set(0, 0, 12);
+      state.vy = 0; state.onGround = true; state.keys.clear();
+      resetOverlayCopy();
       Object.values(stations).forEach(st => {
         st.fault = false; st.beacon.material.color.setHex(st.color); st.ring.visible = false;
       });
       overlay.classList.add('hidden');
+      renderer.domElement.focus({ preventScroll: true });
     }
     document.getElementById('btn-start').onclick = startGame;
     document.getElementById('btn-modal-start').onclick = startGame;
@@ -314,10 +443,41 @@
       state.autoCycle = !state.autoCycle;
       e.target.textContent = state.autoCycle ? 'Pause Day Cycle' : 'Play Day Cycle';
     };
-    document.getElementById('btn-reset').onclick = () => location.reload();
+    document.getElementById('btn-reset').onclick = () => {
+      state.gameActive = false; state.gameOver = false; state.score = 0; state.repairs = 0;
+      state.stamina = 100; state.stability = 100; state.battery = 72; state.timeLeft = 60;
+      state.autoCycle = false; state.time = 12;
+      state.nextFault = 2.5; state.keys.clear(); state.vy = 0; state.onGround = true;
+      document.getElementById('btn-cycle').textContent = 'Play Day Cycle';
+      player.position.set(0, 0, 12);
+      Object.values(stations).forEach(st => {
+        st.fault = false; st.beacon.material.color.setHex(st.color); st.ring.visible = false;
+      });
+      repairPrompt.style.display = 'none';
+      resetOverlayCopy();
+      overlay.classList.remove('hidden');
+      document.getElementById('btn-modal-start').focus();
+    };
 
-    window.addEventListener('keydown', e => state.keys.add(e.key.toLowerCase()));
+    window.addEventListener('keydown', e => {
+      if (e.target instanceof HTMLElement && e.target.closest('button, input, textarea, select')) return;
+      if (e.repeat) return;
+      if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
+      state.keys.add(e.key.toLowerCase());
+    });
     window.addEventListener('keyup', e => state.keys.delete(e.key.toLowerCase()));
+    document.querySelectorAll('[data-key]').forEach(button => {
+      const key = button.dataset.key;
+      button.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        button.setPointerCapture(e.pointerId);
+        state.keys.add(key);
+      });
+      const release = () => state.keys.delete(key);
+      button.addEventListener('pointerup', release);
+      button.addEventListener('pointercancel', release);
+      button.addEventListener('lostpointercapture', release);
+    });
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
@@ -359,12 +519,32 @@
       streetBulbs.forEach(b => b.material.emissiveIntensity = isDay ? 0.05 : 1.4);
       turbines.forEach(t => t.rotation.z += state.wind * 0.35 * dt);
 
+      // Compact power-flow model for the browser simulation.
+      const windRatio = Math.max(0, Math.min(1, state.wind / 25));
+      const solarOutput = 28 * dayFactor * (stations.solar.fault ? 0.08 : 1);
+      const windOutput = 28 * windRatio ** 3 * (stations.wind.fault ? 0.08 : 1);
+      const cityLoad = state.load * (stations.city.fault ? 0.55 : 1);
+      const netPower = solarOutput + windOutput - cityLoad;
+      transmissionLinks.solar.color.setHex(stations.solar.fault || stations.city.fault ? 0xef4444 : 0x38bdf8);
+      transmissionLinks.wind.color.setHex(stations.wind.fault || stations.city.fault ? 0xef4444 : 0x38bdf8);
+      transmissionLinks.solar.emissive.setHex(stations.solar.fault || stations.city.fault ? 0x7f1d1d : 0x0284c7);
+      transmissionLinks.wind.emissive.setHex(stations.wind.fault || stations.city.fault ? 0x7f1d1d : 0x0284c7);
+      if (state.gameActive && !state.gameOver) {
+        state.battery = Math.max(0, Math.min(100, state.battery + netPower * dt / 108));
+      }
+      document.getElementById('grid-daylight').textContent = `DAYLIGHT ${Math.round(dayFactor * 100)}%`;
+      document.getElementById('grid-solar').textContent = `${solarOutput.toFixed(1)} kW`;
+      document.getElementById('grid-wind').textContent = `${windOutput.toFixed(1)} kW`;
+      document.getElementById('grid-load').textContent = `${state.load.toFixed(0)} kW`;
+      document.getElementById('grid-battery').textContent = `${Math.floor(state.battery)}%`;
+
       // Character Movement
       const move = new THREE.Vector3();
       if (state.keys.has('w') || state.keys.has('arrowup')) move.z -= 1;
       if (state.keys.has('s') || state.keys.has('arrowdown')) move.z += 1;
       if (state.keys.has('a') || state.keys.has('arrowleft')) move.x -= 1;
       if (state.keys.has('d') || state.keys.has('arrowright')) move.x += 1;
+      if (!state.gameActive || state.gameOver) move.set(0, 0, 0);
 
       let spd = 8.5;
       if (state.keys.has('shift') && state.stamina > 0 && move.lengthSq() > 0) {
@@ -387,7 +567,7 @@
       }
 
       // Jump
-      if (state.keys.has(' ') && state.onGround) { state.vy = 7.5; state.onGround = false; }
+      if (state.gameActive && !state.gameOver && state.keys.has(' ') && state.onGround) { state.vy = 7.5; state.onGround = false; }
       state.vy -= 18 * dt;
       player.position.y += state.vy * dt;
       if (player.position.y <= 0) { player.position.y = 0; state.vy = 0; state.onGround = true; }
@@ -397,8 +577,8 @@
       Object.values(stations).forEach(st => {
         if (st.fault && player.position.distanceTo(st.pos) < 3.6) nearFault = st;
       });
-      repairPrompt.style.display = nearFault ? 'block' : 'none';
-      if (nearFault && state.keys.has('e')) {
+      repairPrompt.style.display = nearFault && state.gameActive && !state.gameOver ? 'block' : 'none';
+      if (nearFault && state.gameActive && !state.gameOver && state.keys.has('e')) {
         nearFault.fault = false;
         nearFault.beacon.material.color.setHex(nearFault.color);
         nearFault.ring.visible = false;
@@ -410,29 +590,35 @@
         state.timeLeft = Math.max(0, state.timeLeft - dt);
         state.nextFault -= dt;
         if (state.nextFault <= 0) {
-          const keys = Object.keys(stations);
-          const pick = stations[keys[Math.floor(Math.random() * keys.length)]];
-          pick.fault = true; pick.beacon.material.color.setHex(0xef4444); pick.ring.visible = true;
+          const available = Object.values(stations).filter(st => !st.fault);
+          if (available.length) {
+            const pick = available[Math.floor(Math.random() * available.length)];
+            pick.fault = true; pick.beacon.material.color.setHex(0xef4444); pick.ring.visible = true;
+          }
           state.nextFault = 4.0 + Math.random() * 3.5;
         }
         const fCount = Object.values(stations).filter(s => s.fault).length;
         if (fCount > 0) state.stability = Math.max(0, state.stability - 4.2 * fCount * dt);
         else { state.stability = Math.min(100, state.stability + 1.5 * dt); state.score += 10 * dt; }
+        if (state.battery <= 0 && netPower < 0) {
+          state.stability = Math.max(0, state.stability - Math.min(2.5, Math.abs(netPower) * 0.025) * dt);
+        }
 
         if (state.stability <= 0 || state.timeLeft <= 0) {
           state.gameActive = false; state.gameOver = true;
-          document.getElementById('modal-title').textContent = state.stability <= 0 ? 'CITY BLACKOUT!' : 'SHIFT COMPLETE!';
-          document.getElementById('modal-desc').textContent = `Score: ${Math.floor(state.score)} | Repairs: ${state.repairs} | Stability: ${Math.floor(state.stability)}%`;
+          modalTitle.textContent = state.stability <= 0 ? 'CITY BLACKOUT!' : 'SHIFT COMPLETE!';
+          modalDesc.textContent = `Score: ${Math.floor(state.score)} | Repairs: ${state.repairs} | Stability: ${Math.floor(state.stability)}% | Battery: ${Math.floor(state.battery)}%`;
           overlay.classList.remove('hidden');
+          document.getElementById('btn-modal-start').focus();
         }
       }
 
-      // Third-Person GTA Camera
+      // Third-person follow camera
       const camTarget = player.position.clone().add(new THREE.Vector3(0, 5.5, 9.5));
       camera.position.lerp(camTarget, 0.12);
       camera.lookAt(player.position.x, player.position.y + 1.5, player.position.z);
 
-      // Draw GTA Minimap
+      // Draw the city radar
       minimap.clearRect(0, 0, 150, 150);
       minimap.fillStyle = '#0f172a'; minimap.fillRect(0, 0, 150, 150);
       minimap.strokeStyle = '#334155'; minimap.lineWidth = 6;
@@ -453,8 +639,9 @@
       document.getElementById('hud-time').textContent = `${state.timeLeft.toFixed(1)}s`;
       const anyFault = Object.values(stations).some(s => s.fault);
       const pill = document.getElementById('hud-status');
-      pill.textContent = anyFault ? 'FAULT ACTIVE — CHECK RADAR' : 'ALL SYSTEMS NORMAL';
-      pill.className = `status-pill ${anyFault ? 'status-fault' : 'status-ok'}`;
+      const lowReserve = state.battery < 20;
+      pill.textContent = anyFault ? 'FAULT ACTIVE — CHECK RADAR' : lowReserve ? 'LOW BATTERY RESERVE' : 'ALL SYSTEMS NORMAL';
+      pill.className = `status-pill ${anyFault ? 'status-fault' : lowReserve ? 'status-warning' : 'status-ok'}`;
 
       renderer.render(scene, camera);
     }
@@ -462,3 +649,4 @@
   </script>
 </body>
 </html>
+
