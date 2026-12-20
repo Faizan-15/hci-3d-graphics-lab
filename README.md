@@ -24,6 +24,7 @@
   * **1-Click Recovery:** `Reset All` button restores defaults and clears active faults.
   * **Direct 3D Fault Injection:** Click any transmission line or substation in 3D space to toggle a fault and trigger battery backup rerouting.
 * **Dual-Coded Accessibility HUD (`telemetry.py`):** Real-time `wtext` telemetry pairing high-contrast colors with explicit text states (`[NORMAL OPERATION]` vs. `[FAULT DETECTED — BATTERY BACKUP ACTIVE]`).
+* **Browser City Engineer (`index.html`):** Third-person fault-repair shift with live solar, wind, city-demand, and battery telemetry; visible transmission links; keyboard controls; and touch controls on narrow screens.
 
 ---
 
@@ -36,6 +37,7 @@ hci-3d-graphics-lab/
 ├── entities.py          # Sun, solar panels, wind turbines, 3D energy meters
 ├── kinematics.py        # Sun orbit, solar tracking, turbine spin, energy balance
 ├── hci_ui.py            # Sliders, 4 camera presets, Reset, 3D click fault handler
+├── index.html           # Browser-based city engineer and grid-flow simulation
 ├── telemetry.py         # Real-time wtext HUD & dual-coded accessibility alerts
 ├── requirements.txt     # Python dependencies (pinned for Python 3.13)
 └── docs/
@@ -58,8 +60,21 @@ pip install -r requirements.txt
 python main.py
 ```
 
+## 4. Browser Demo
+
+The browser version uses Three.js as an ES module. From the project root, start a local server:
+
+```powershell
+python -m http.server 8000
+```
+
+Then open `http://localhost:8000`. Start a shift, adjust wind speed and city demand in the live grid panel, and repair faults by following the radar markers. Use `W/A/S/D` or the arrow keys to move, `Shift` to sprint, `Space` to jump, and `E` to repair. Touch movement and action buttons appear on narrow screens.
+
+The browser loads Three.js from unpkg, so an internet connection is needed for the 3D module.
+
 ---
 
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
+
