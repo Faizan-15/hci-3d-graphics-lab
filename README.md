@@ -3,49 +3,39 @@
 ![Python](https://img.shields.io/badge/Python-3.12%20%7C%203.13-3776AB?logo=python&logoColor=white)
 ![Engine](https://img.shields.io/badge/Engine-VPython%20WebGL-00A8E8)
 ![Course](https://img.shields.io/badge/BS%20CS%20(5th%20Sem)-HCI%20%26%20Computer%20Graphics-6C63FF)
-![Status](https://img.shields.io/badge/Status-Implemented%20(SmartGrid%203D)-10B981)
 ![License](https://img.shields.io/badge/License-MIT-10B981)
 
-> **BS Computer Science (5th Semester) — HCI & Computer Graphics Lab**  
-> **Author:** Muhammad Faizan Ashraf (`242201089`, `BSCS-5B`) — *Institute of Space Technology*
+> **BS Computer Science (5th Semester) — HCI & Computer Graphics Lab**
 
-**SmartGrid 3D** is a dark-mode, interactive 3D smart-city microgrid digital twin built with Python and VPython (WebGL). It demonstrates 3D primitives, parametric orbital motion, vector-aligned solar tracking, rotational turbine kinematics, dynamic bar scaling, and accessible human-in-the-loop fault recovery—while serving as **Phase 1** of a scalable Final Year Project (FYP) for Machine Learning energy forecasting and IoT smart-meter integration.
+**SmartGrid 3D** is an interactive 3D smart-city microgrid digital twin built with Python and VPython (WebGL). It demonstrates solar tracking, wind-turbine kinematics, live energy accounting, fault injection and recovery, and a keyboard-controlled maintenance drone.
 
----
+## Features
 
-## 1. Key Features
+- **3D environment:** Smart-city buildings, substation, transmission lines, and dynamic day/night lighting.
+- **Renewable generation:** Orbiting Sun, sun-facing solar panels, and wind-speed-driven turbine rotation.
+- **Energy model:** Solar and wind generation, city demand, net power, and bounded battery state of charge.
+- **HCI controls:** Time, wind and load sliders; camera presets; scenario shortcuts; reset and battery-boost actions.
+- **Fault interaction:** Click transmission assets to inject/clear faults, then repair nearby faults with the drone.
+- **Drone gameplay:** WASD/arrow movement, Q/E altitude, Shift turbo, collectibles, hazards, and live telemetry.
+- **Testable numerical core:** Energy calculations live in a pure-Python module, separate from VPython rendering.
 
-* **Dark-Mode 3D Microgrid Scene (`environment.py`):** Smart-city buildings with dynamic day/night `emissive` windows, battery substation, and clickable power transmission lines.
-* **Articulated 3D Energy Assets (`entities.py`):** Orbiting emissive Sun (`sphere` + `distant_light`), dual-axis tracking solar panel arrays, 3-blade wind turbines, and 3D energy meter `cylinder`s.
-* **Real-Time 3D Kinematics (`kinematics.py`):** Parametric Sun orbit $(x = R\cos\theta, y = R\sin\theta)$, vector-aligned panel tilt, Z-axis rotor spin proportional to wind speed, microgrid energy balance, and Battery SoC %.
-* **Interactive HCI Controls (`hci_ui.py`):**
-  * **Sliders:** Time-of-Day (`0–24h`), Wind Speed (`0–25 m/s`), City Load (`20–150 kW`).
-  * **4 Camera Presets:** `City Overview`, `Solar Array Close-Up`, `Turbine Ridge View`, `Top Grid Map`.
-  * **1-Click Recovery:** `Reset All` button restores defaults and clears active faults.
-  * **Direct 3D Fault Injection:** Click any transmission line or substation in 3D space to toggle a fault and trigger battery backup rerouting.
-* **Dual-Coded Accessibility HUD (`telemetry.py`):** Real-time `wtext` telemetry pairing high-contrast colors with explicit text states (`[NORMAL OPERATION]` vs. `[FAULT DETECTED — BATTERY BACKUP ACTIVE]`).
-
----
-
-## 2. Project Structure
+## Project structure
 
 ```text
-hci-3d-graphics-lab/
-├── main.py              # Entry point, rate(60) simulation loop
-├── environment.py       # Dark-mode cityscape, substation, clickable power lines
-├── entities.py          # Sun, solar panels, wind turbines, 3D energy meters
-├── kinematics.py        # Sun orbit, solar tracking, turbine spin, energy balance
-├── hci_ui.py            # Sliders, 4 camera presets, Reset, 3D click fault handler
-├── telemetry.py         # Real-time wtext HUD & dual-coded accessibility alerts
-├── requirements.txt     # Python dependencies (pinned for Python 3.13)
+├── main.py                  # VPython application and simulation loop
+├── environment.py           # City scene, substation, transmission lines
+├── entities.py              # Sun, panels, turbines, drone, meters and game objects
+├── kinematics.py            # 3D animation and rendering updates
+├── energy_model.py          # UI-independent microgrid energy calculations
+├── hci_ui.py                # Controls, scenarios, camera and input handlers
+├── telemetry.py             # Live status and energy HUD
+├── tests/
+│   └── test_energy_model.py # Numerical model unit tests
+├── requirements.txt
 └── docs/
-    ├── proposal.md      # Architecture decision brief & compliance checklist
-    └── usability_log.md # Peer usability test metrics & HCI heuristic log
 ```
 
----
-
-## 3. Local Setup & Run
+## Setup and run (Windows PowerShell)
 
 ```powershell
 git clone https://github.com/Faizan-15/hci-3d-graphics-lab.git
@@ -53,13 +43,31 @@ cd hci-3d-graphics-lab
 
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 python main.py
 ```
 
----
+## Run the tests
+
+The energy-model tests do not need VPython or a running 3D window:
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| W / S / A / D or Arrow keys | Move the maintenance drone |
+| Q / E | Ascend / descend |
+| Shift | Turbo boost (uses drone energy) |
+| Space | Repair a nearby fault |
+| Click a transmission line | Toggle its fault state |
+
+Use the on-screen sliders and buttons to change time of day, wind speed, city load, camera view, and simulation scenarios.
 
 ## License
 
-This project is licensed under the [MIT License](LICENSE).
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
