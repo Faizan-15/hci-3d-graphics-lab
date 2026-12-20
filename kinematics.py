@@ -1,6 +1,8 @@
 import math
 from vpython import color, norm, vector
 
+from energy_model import compute_energy_balance
+
 
 def compute_sun_position(time_of_day, orbit_radius=22.0):
     """Return parametric 3D Sun position (x, y, z) and elevation angle in degrees."""
@@ -50,7 +52,7 @@ def update_solar_panels(entities, sun_pos, is_day):
 
 def update_wind_turbines(entities, wind_speed, dt=1.0 / 60.0):
     """Rotate 3-blade wind turbine rotors around Z-axis proportional to wind speed."""
-    angular_step = wind_speed * 0.35 * dt
+    angular_step = max(0.0, wind_speed) * 0.35 * max(0.0, dt)
     if angular_step <= 0:
         return
     z_axis = vector(0, 0, 1)
@@ -58,35 +60,6 @@ def update_wind_turbines(entities, wind_speed, dt=1.0 / 60.0):
         hub_pos = turbine["hub"].pos
         for blade in turbine["blades"]:
             blade.rotate(angle=angular_step, axis=z_axis, origin=hub_pos)
-
-
-def compute_energy_balance(sun_pos_y, is_day, wind_speed, city_load, battery_soc, fault_state, dt=1.0 / 60.0):
-    """Compute Solar kW, Wind kW, Total Supply, and updated Battery SoC %."""
-    if fault_state["solar"] or not is_day:
-        solar_kw = 0.0
-    else:
-        solar_factor = max(0.0, min(1.0, sun_pos_y / 22.0))
-        solar_kw = 95.0 * solar_factor
-
-    if fault_state["wind"]:
-        wind_kw = 0.0
-    else:
-        wind_kw = min(85.0, (wind_speed ** 1.4) * 0.95)
-
-    total_supply = solar_kw + wind_kw
-    net_kw = total_supply - city_load
-
-    soc_delta = (net_kw / 120.0) * dt * 15.0
-    new_soc = max(0.0, min(100.0, battery_soc + soc_delta))
-
-    return {
-        "solar_kw": solar_kw,
-        "wind_kw": wind_kw,
-        "total_supply": total_supply,
-        "city_load": city_load,
-        "net_kw": net_kw,
-        "battery_soc": new_soc,
-    }
 
 
 def update_energy_meters(entities, balance):
@@ -123,8 +96,7 @@ def sync_drone_rig(rig, new_pos, heading=vector(0, 0, -1)):
 
 
 def animate_orbs_and_hazards(entities, time_elapsed):
-    """Floating bobbing and rotation animation for collectibles and hazard storms."""
-    # Orbs: bob up/down and spin halo
+    """Float collectibles and animate moving hazard objects."""
     for i, orb in enumerate(entities["orbs"]):
         if not orb["active"]:
             continue
@@ -134,7 +106,6 @@ def animate_orbs_and_hazards(entities, time_elapsed):
         orb["halo"].pos = cur_pos
         orb["halo"].rotate(angle=0.06, axis=vector(0, 1, 0), origin=cur_pos)
 
-    # Hazards: spin and oscillate in 3D
     for i, hz in enumerate(entities["hazards"]):
         h_bob = math.cos(time_elapsed * 2.2 + i * 1.5) * 0.35
         drift = math.sin(time_elapsed * 1.8 + i) * 0.8
