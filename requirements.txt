@@ -1,4 +1,7 @@
-# Core 3D WebGL Rendering Engine (pinned for Python 3.13 compatibility)
+# Current open-world game (Ursina/Panda3D)
+ursina>=8.3.0,<9
+
+# Earlier VPython digital-twin prototype (main.py)
 vpython>=7.6.5
 setuptools<81
 autobahn<25
