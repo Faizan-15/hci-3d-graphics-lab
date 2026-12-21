@@ -1,0 +1,216 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.85in,top=0.9in,bottom=0.85in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[utf8]{inputenc}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{hyperref}
+\usepackage{enumitem}
+
+\definecolor{istblue}{RGB}{0,84,130}
+\definecolor{gridgreen}{RGB}{20,100,65}
+\definecolor{palegreen}{RGB}{238,246,240}
+\definecolor{paleblue}{RGB}{240,247,252}
+\definecolor{lineblue}{RGB}{70,130,170}
+
+\hypersetup{pdftitle={SmartGrid 3D Updated Project Proposal},pdfauthor={Muhammad Faizan Ashraf},pdfsubject={HCI and Computer Graphics Lab},colorlinks=true,linkcolor=istblue,urlcolor=istblue,citecolor=istblue}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small SmartGrid 3D -- Updated Project Proposal}
+\fancyhead[R]{\small HCI \& Computer Graphics Lab}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlist{leftmargin=*,itemsep=2pt,topsep=3pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+\pagenumbering{Roman}
+\thispagestyle{empty}
+\begin{center}
+  {\Large\bfseries\color{istblue} INSTITUTE OF SPACE TECHNOLOGY}\\[2pt]
+  {\large\bfseries\color{istblue} KICSIT, Kahuta Campus}
+\end{center}
+\vspace{0.4cm}
+{\color{gridgreen}\hrule height 1.2pt}
+\vspace{0.55cm}
+\begin{center}
+  {\LARGE\bfseries\color{istblue} SmartGrid 3D}\\[0.3cm]
+  {\Large\bfseries Open-World Solar and Microgrid Learning Game}\\[0.2cm]
+  {\normalsize Updated Project Proposal}
+\end{center}
+\vspace{0.35cm}
+{\color{gridgreen}\hrule height 1.2pt}
+\vspace{1.3cm}
+\begin{center}
+\begin{tabular}{@{}p{4.5cm}p{8.2cm}@{}}
+  \textbf{Student Name:} & Muhammad Faizan Ashraf \\[5pt]
+  \textbf{Registration No.:} & 242201089 \\[5pt]
+  \textbf{Class/Section:} & BSCS-5B \\[5pt]
+  \textbf{Course:} & HCI \& Computer Graphics Lab \\[5pt]
+  \textbf{Project Type:} & Individual Semester Project (Phase 1 -- FYP Foundation) \\[5pt]
+  \textbf{Institute:} & Institute of Space Technology, KICSIT Campus, Kahuta \\[5pt]
+  \textbf{Original proposal date:} & 1 December 2026 \\[5pt]
+  \textbf{Revision date:} & 22 December 2026 \\
+\end{tabular}
+\end{center}
+\vfill
+\begin{center}
+\fcolorbox{gridgreen}{palegreen}{\parbox{0.86\textwidth}{\centering\vspace{5pt}
+\textbf{Current project direction:} An explorable city game connecting solar tracking, simplified microgrid telemetry, and hands-on fault repair.\\[3pt]
+\textbf{Status:} Implemented game prototype; evaluation outcomes are not claimed in this document.
+\vspace{5pt}}}
+\end{center}
+\newpage
+\pagenumbering{arabic}
+
+\begin{center}\textbf{Abstract}\end{center}
+SmartGrid 3D is an interactive city game that lets players explore a simulated renewable-energy microgrid. The current build uses Python, Ursina, and Panda3D. Players can walk or drive a service car, inspect a solar tracking array, manage simulated energy settings, and repair faults. A 60-second mission asks players to keep grid stability up while responding to faults; Free Explore provides an untimed practice mode. The game also compares a moving solar tracker with a fixed-angle reference and displays city supply, demand, battery, tracker, and household power estimates. Its purpose is to make solar orientation and microgrid operation easier to understand through spatial interaction and immediate feedback. It is an educational simulation, not an electrical engineering or utility-control tool.
+
+\section{Motivation and Problem Statement}
+Solar panel orientation affects how directly sunlight reaches a panel. A panel facing closer to the Sun's direction can reduce angle-related losses, while its actual energy yield also depends on weather, shading, equipment, and tracking energy use. This project grew from the author's experience with household solar and grid electricity costs. It turns that practical interest into a visual learning scenario: players can observe a moving tracker, compare it with a fixed-angle reference, and see how modeled generation relates to city and household demand.
+
+Conventional charts can show generation and demand, but they do not place the measurements in the same space as the assets that produce or use energy. SmartGrid 3D connects the visual city, solar array, wind turbines, and grid stations to a lightweight simulated energy model. The project focuses on interaction and learning rather than accurate engineering prediction.
+
+\section{Aim and Objectives}
+\textbf{Aim:} Develop an accessible, third-person 3D game that teaches basic solar tracking, renewable supply, demand, storage, and fault response through an explorable city.
+
+\textbf{Objectives:}
+\begin{enumerate}
+  \item Build a navigable city scene with roads, buildings, energy assets, lighting, shadows, and moving traffic.
+  \item Let players walk through the city and drive a service car to reach stations and faults.
+  \item Animate the Sun and day/night environment so solar output changes with time of day.
+  \item Control the solar array as a synchronized group in automatic or manual mode, and compare its modeled output with a fixed-angle reference.
+  \item Simulate wind generation, city demand, a grid battery, and household solar, battery, and grid import.
+  \item Provide repair interactions and a timed mission in which grid faults affect stability.
+  \item Present readable in-game telemetry, camera choices, pause controls, and a separate Help guide.
+\end{enumerate}
+
+\section{Scope and Gameplay}
+\begin{samepage}
+\subsection{Play modes}
+\begin{itemize}
+  \item \textbf{Mission:} A 60-second repair shift. Players respond to grid faults, monitor stability and power statistics, and earn score for repairs. The mission ends when time expires or stability reaches zero.
+  \item \textbf{Free Explore:} An untimed mode for learning movement, driving, solar controls, and the energy display without mission pressure.
+\end{itemize}
+\end{samepage}
+
+\subsection{Main interactions and simulation}
+\begin{itemize}
+  \item \textbf{Explore and drive:} Move on foot, sprint, jump, enter or exit the service car, and drive among city assets and traffic.
+  \item \textbf{Solar learning:} The array's panels share the same orientation. Automatic tracking follows the Sun; manual mode allows azimuth and tilt adjustments near the array. A fixed-angle reference provides a modeled comparison. A cosine-of-angle model estimates relative panel efficiency.
+  \item \textbf{Energy settings:} Change wind speed, city load, household load, and Sun time. The day cycle affects scene lighting and modeled solar output.
+  \item \textbf{Fault response:} Inject solar or grid faults, travel to the affected asset, and repair it. Grid-station faults reduce mission stability; repairing faults allows stability to recover.
+  \item \textbf{Telemetry:} In mission mode, the HUD reports remaining time, score, stability, active faults, city load and supply, net balance, battery charge, tracker efficiency and output, fixed-reference output, and household load, PV, and grid import. Explore mode keeps the main generation, tracker, and household readouts visible.
+  \item \textbf{Support and navigation:} A persistent Help button or \texttt{F1} opens the control guide. Four camera views and zoom controls help players inspect the city.
+\end{itemize}
+
+\subsection{Controls}
+\begin{tabularx}{\textwidth}{@{}p{3.25cm}X@{}}
+\toprule
+\textbf{Action} & \textbf{Controls} \\
+\midrule
+Start a mode & \texttt{Enter} or \texttt{Space}; menu buttons select Mission or Free Explore. \\
+Walk, sprint, jump & \texttt{WASD} or arrow keys; hold \texttt{Shift}; \texttt{Space} to jump on foot. \\
+Interact / vehicle & \texttt{E} near an asset, fault, or service car. \\
+Drive & \texttt{W}/\texttt{S} accelerate or brake/reverse; \texttt{A}/\texttt{D} steer; \texttt{Space} handbrake. \\
+Solar tracker & Near the array: \texttt{M} switches mode; \texttt{Z}/\texttt{X} adjusts azimuth; \texttt{C}/\texttt{V} adjusts tilt. \\
+Inject faults & \texttt{G} solar fault; \texttt{F} grid fault; use \texttt{E} at the fault to repair. \\
+Energy settings & \texttt{U}/\texttt{J} wind; \texttt{[}/\texttt{]} city load; \texttt{7}/\texttt{8} household load. \\
+Adjust Sun & \texttt{O}/\texttt{L} changes time; \texttt{T} toggles the day cycle. \\
+Camera / zoom & \texttt{1}--\texttt{4} selects a view; mouse wheel or \texttt{+}/\texttt{-} zooms. \\
+Pause / help & \texttt{P} or \texttt{Esc} pauses; \texttt{F1} or the on-screen Help button opens the guide. \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Functional requirements}
+\begin{tabularx}{\textwidth}{@{}p{3.0cm}X@{}}
+\toprule
+\textbf{Area} & \textbf{Required behaviour} \\
+\midrule
+City exploration & Support on-foot movement, a drivable service car, traffic, and camera changes. \\
+Solar tracking & Provide automatic and manual group tracking, azimuth and tilt controls, and a fixed-angle comparison. \\
+Renewable supply & Show simplified solar and wind contributions and how they relate to adjustable demand and battery state. \\
+Household view & Show modeled household load, PV contribution, battery support, and grid import; any bill-savings estimate is illustrative. \\
+Mission & Track a countdown, score, repairs, active faults, and stability, with a mission-end summary. \\
+Faults & Allow faults to be introduced and repaired with visible prompts and state changes. \\
+HCI support & Provide an on-screen controls guide, pause/resume, clear labels, and text feedback alongside color cues. \\
+\bottomrule
+\end{tabularx}
+
+\section{Technology and Design}
+The current game entry point is \texttt{smartgrid\_ursina.py}. It uses Python 3.12 or 3.13 with Ursina, which runs on Panda3D. The repository also retains an earlier VPython prototype in \texttt{main.py}; that prototype is separate from the current game's architecture.
+
+The simulation uses a simple frame update to move the Sun, update lighting, animate turbines and traffic, compute approximate power values, and refresh the HUD. Solar output is estimated from time of day and panel angle. City supply combines modeled solar and wind output; the difference between supply and load influences the simulated battery state. Household readings use a simplified PV, load, and battery balance. These values support comparison and learning and are not calibrated predictions.
+
+\begin{table}[h!]
+\centering
+\caption{Current technology and responsibility}
+\begin{tabularx}{\textwidth}{@{}p{3.1cm}X@{}}
+\toprule
+\textbf{Component} & \textbf{Role} \\
+\midrule
+Python 3.12 / 3.13 & Game logic, interaction state, and simplified energy calculations. \\
+Ursina & Scene entities, input, camera, text, buttons, and game loop. \\
+Panda3D & 3D rendering foundation used by Ursina. \\
+Git and GitHub & Version history and project distribution. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Interaction design}
+The HCI design uses contextual prompts near interactive assets, immediate response to controls, explicit text for faults, a Help guide available during gameplay, and multiple camera views. The game combines color and wording so critical status is not communicated by color alone. Readability and task completion should be evaluated with users; this document does not report such results.
+
+\begin{figure}[h!]
+\centering
+\begin{tikzpicture}[
+  node distance=0.55cm and 0.45cm,
+  box/.style={rectangle,draw=lineblue,fill=paleblue,rounded corners=2pt,text width=2.9cm,align=center,font=\small,minimum height=1.15cm},
+  arrow/.style={-{Stealth[length=2.3mm]},thick,color=istblue}
+]
+  \node[box] (input) {Player input\\walk, drive, adjust, repair};
+  \node[box,right=of input] (model) {Simulation state\\Sun, supply, demand, faults};
+  \node[box,right=of model] (scene) {3D city\\assets, lighting, motion};
+  \node[box,right=of scene] (feedback) {HUD and outcome\\telemetry, stability, score};
+  \draw[arrow] (input) -- (model);
+  \draw[arrow] (model) -- (scene);
+  \draw[arrow] (scene) -- (feedback);
+  \draw[arrow] (feedback.south) -- ++(0,-0.48) -| (input.south);
+\end{tikzpicture}
+\caption{Interaction and feedback loop in the current game.}
+\end{figure}
+
+\section{Evaluation Plan}
+Evaluation should verify the following on the target computer:
+\begin{enumerate}
+  \item Mission and Free Explore start correctly; pause, resume, restart, and return-to-menu actions work.
+  \item Walking, driving, interaction prompts, and all listed controls behave as described.
+  \item Automatic tracking updates the synchronized array; manual angle changes affect modeled output; the fixed-angle reference remains available for comparison.
+  \item Changes to Sun time, wind speed, and loads update the corresponding scene and telemetry values.
+  \item Injected faults can be found and repaired, and grid faults affect stability as intended.
+  \item The mission HUD and end screen show the current state. Rendering performance should be measured and recorded rather than assumed.
+  \item A small usability session with classmates can identify unclear controls, visibility problems, and whether a first-time player can complete a basic repair task without instruction.
+\end{enumerate}
+No FPS target, usability result, or engineering accuracy result is asserted in this proposal.
+
+\section{Limitations and Future Direction}
+The current game uses illustrative capacities, a simplified angle-efficiency calculation, and simplified supply, demand, and storage rules. It does not connect to household hardware, WAPDA, utility systems, live weather, or IoT meters. It must not be used to size equipment, forecast an actual bill, or operate electrical infrastructure.
+
+Possible future work includes scenario saving, instructor-led exercises, configurable site layouts, import and export of simulation data, validated solar and storage models, weather inputs, and optional IoT or historical-data views. Training and pre-sales visualization are plausible future uses after the model and user experience are evaluated; they are not current deployed capabilities.
+
+\section{Conclusion}
+SmartGrid 3D has developed from a proposed VPython microgrid visualization into an interactive Ursina/Panda3D city game. Its current scope connects third-person exploration and repair tasks with a solar tracking comparison and simulated grid and household statistics. This updated proposal records the implemented direction and sets out an evaluation plan while keeping the limits of the simplified model clear.
+
+\begin{thebibliography}{9}
+\bibitem{ursina} Ursina Engine, \textit{Ursina Documentation}. Available: \url{https://www.ursinaengine.org/}.
+\bibitem{panda3d} Panda3D, \textit{Panda3D Manual}. Available: \url{https://docs.panda3d.org/}.
+\bibitem{nielsen} J. Nielsen, ``10 Usability Heuristics for User Interface Design,'' Nielsen Norman Group, 1994.
+\end{thebibliography}
+
+\end{document}
