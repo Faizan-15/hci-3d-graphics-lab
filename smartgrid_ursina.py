@@ -910,21 +910,34 @@ def update():
         camera.rotation = Vec3(90, 0, 0)
 
     view_names = {"1": "Follow", "2": "Sun & Town", "3": "Front", "4": "Top Grid"}
-    if state["game_over"]:
-        status = "GAME OVER"
-    elif state["game_active"]:
-        status = f"MISSION | Score {int(state['score'])} | Stability {state['stability']:.0f}% | {state['time_left']:.0f}s"
+    if state["game_active"]:
+        fault_count = sum(1 for station in stations.values() if station["fault"])
+        status = f"MISSION | {state['time_left']:.0f}s | SCORE {int(state['score'])}"
+        if state["in_vehicle"]:
+            status += f" | DRIVE {abs(state['vehicle_speed']) * 3.6:.0f} km/h"
+        hud_background.scale_y = 0.54
+        hud_background.y = 0.70
+        hud_text.text = (
+            f"{status}\n"
+            f"STABILITY {state['stability']:.0f}% | ACTIVE FAULTS {fault_count}\n"
+            f"VIEW {state['cam_mode']} {view_names[state['cam_mode']]} | BATTERY {state['battery_soc']:.0f}%\n"
+            f"CITY LOAD {state['city_load']:.0f}kW | SUPPLY {total_supply:.0f}kW | BALANCE {net_kw:+.0f}kW\n"
+            f"TRACKER {solar_metrics['tracker_eff'] * 100:.0f}% | PV {solar_metrics['tracker_kw']:.1f}kW | FIXED {solar_metrics['fixed_kw']:.1f}kW\n"
+            f"HOME LOAD {house_load_kw:.1f}kW | PV {solar_metrics['home_solar_kw']:.1f} | GRID {solar_metrics['home_grid_kw']:.1f}kW"
+        )
     else:
-        status = "EXPLORE MODE"
-    if state["in_vehicle"]:
-        status = f"DRIVING {abs(state['vehicle_speed']) * 3.6:.0f} km/h | {status}"
-    hud_text.text = (
-        f"{status}\n"
-        f"VIEW {state['cam_mode']} {view_names[state['cam_mode']]} | 1-4 change view\n"
-        f"CITY {total_supply:.0f}kW | PV {solar_kw:.0f} | WIND {wind_kw:.0f}\n"
-        f"TRACKER {solar_metrics['tracker_eff'] * 100:.0f}% | {solar_metrics['tracker_kw']:.1f}kW | FIXED {solar_metrics['fixed_kw']:.1f}kW\n"
-        f"HOME PV {solar_metrics['home_solar_kw']:.1f} | GRID {solar_metrics['home_grid_kw']:.1f}kW | SAVED Rs {state['house_bill_saved_pkr']:.0f}"
-    )
+        status = "GAME OVER" if state["game_over"] else "EXPLORE MODE"
+        if state["in_vehicle"]:
+            status = f"DRIVING {abs(state['vehicle_speed']) * 3.6:.0f} km/h | {status}"
+        hud_background.scale_y = 0.44
+        hud_background.y = 0.76
+        hud_text.text = (
+            f"{status}\n"
+            f"VIEW {state['cam_mode']} {view_names[state['cam_mode']]} | 1-4 change view\n"
+            f"CITY {total_supply:.0f}kW | PV {solar_kw:.0f} | WIND {wind_kw:.0f}\n"
+            f"TRACKER {solar_metrics['tracker_eff'] * 100:.0f}% | {solar_metrics['tracker_kw']:.1f}kW | FIXED {solar_metrics['fixed_kw']:.1f}kW\n"
+            f"HOME PV {solar_metrics['home_solar_kw']:.1f} | GRID {solar_metrics['home_grid_kw']:.1f}kW | SAVED Rs {state['house_bill_saved_pkr']:.0f}"
+        )
 
 # Recalculate the night shadow camera after the complete town has been built.
 night_shadow_light.update_bounds()
